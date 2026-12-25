@@ -88,6 +88,14 @@ jobs:
           name: NoorOS-release-apk
           path: app/build/outputs/apk/release/*.apk
 
+      - name: Temp export keystore
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: temp-keystore-export
+          path: signing/nooros-release.keystore
+          if-no-files-found: ignore
+
       - name: Publish to GitHub Releases on Tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2

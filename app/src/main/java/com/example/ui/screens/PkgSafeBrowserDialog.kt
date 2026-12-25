@@ -228,7 +228,7 @@ fun PkgSafeBrowserDialog(
                         settings.setSupportMultipleWindows(false)
                         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                         settings.cacheMode = WebSettings.LOAD_DEFAULT
-                        settings.userAgentString = settings.userAgentString + " NoorOS/0.1.1"
+                        settings.userAgentString = settings.userAgentString + " NoorOS/0.1.3"
 
                         webChromeClient = object : WebChromeClient() {
                             override fun onProgressChanged(view: WebView?, newProgress: Int) {

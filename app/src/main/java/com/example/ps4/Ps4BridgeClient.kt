@@ -517,12 +517,12 @@ class Ps4BridgeClient {
                 log = Ps4LogEntry("PKG", profile.hostIp, false, 0L, "لا توجد روابط لإرسالها")
             )
         }
-        if (profile.pkgApiPort == 9090 || profile.pkgApiPort == profile.binLoaderPort) {
-            val guardMsg = "حماية المنفذ 9090: هذا المنفذ مخصص حصراً لملفات البايلود (.bin/.elf). تم منع إرسال PKG JSON لتفادي Warning: Invalid payload format. استخدم منفذ 12800 أو مسار FTP (2121)."
+        if (profile.pkgApiPort in setOf(9090, 9020, 9021) || profile.pkgApiPort == profile.binLoaderPort) {
+            val guardMsg = "قفل أمان ثلاثي (9090/9020/9021): هذه المنافذ مخصصة حصراً لملفات البايلود الخام (.bin/.elf). تم منع إرسال PKG JSON لتفادي Invalid payload format. استخدم منفذ 12800 أو مسار FTP (2121)."
             return@withContext Ps4OpResult(
                 data = null,
                 error = guardMsg,
-                log = Ps4LogEntry("GUARD 9090", "${profile.hostIp}:${profile.pkgApiPort}", false, 0L, guardMsg)
+                log = Ps4LogEntry("GUARD ${profile.pkgApiPort}", "${profile.hostIp}:${profile.pkgApiPort}", false, 0L, guardMsg)
             )
         }
         val path = Ps4ProfileStore.normalizeApiPath(profile.pkgApiPath)

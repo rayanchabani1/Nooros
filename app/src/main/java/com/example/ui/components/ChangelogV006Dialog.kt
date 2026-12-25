@@ -36,7 +36,18 @@ private data class IdeaGroup(
 
 private val v006IdeaGroups = listOf(
     IdeaGroup(
-        title = "1. جديد الإصدار 0.1.1 (مصادر PKG والتسريع الذكي)",
+        title = "1. جديد الإصدار 0.1.3 (NoorHub الموحّد • 6 قدرات ذكية جديدة)",
+        items = listOf(
+            "فصل محرك الفحص (NoorHubProbe) وإدارة الجلسة (NoorHubSessionManager) مع توحيد StateFlow بين /noorhub و/ps4",
+            "تقييم صحة الاتصال الذكي ودرجة الجاهزية (0–100) مع Triple TCP Ping وحساب jitter",
+            "زر QR مزدوج (متصفح PS4 / الشبكة + websrv :8080) محلياً عبر ZXing بدون إذن كاميرا",
+            "مراقب حي لـ JSON على المنفذ 9095 مع تنبيه انقطاع تلقائي وشريط مساحة FTP (/data/pkg) وتنظيف كاش ذكي",
+            "سجل جلسات مؤقتة داخل /data/noorhub/ مع استرجاع آخر إعدادات آمنة، وتصدير تقرير تشخيصي JSON/TXT جاهز لـ GitHub Issues",
+            "وضع XMB مدمج مع تبديل للبطاقات التفصيلية، وتحديث مسار CI لمستودع ps4-payload-companion بكشف SDK وفحص readelf وSHA-256"
+        )
+    ),
+    IdeaGroup(
+        title = "2. الإصدار 0.1.1 (مصادر PKG والتسريع الذكي)",
         items = listOf(
             "تبويب سادس «مصادر PKG» داخل /ps4 مع مصدر PSPKG Arabic الافتراضي القابل للتعديل والحذف ومتصفح مدمج آمن يلتقط روابط .pkg",
             "دعم JSON قياسي، روابط JSON عبر HTTPS، إدخال يدوي، لصق روابط متعددة، وتصدير/استيراد SAF بدون أسرار",
@@ -111,12 +122,12 @@ fun ChangelogV006Dialog(onDismiss: () -> Unit) {
                 }
                 Column {
                     Text(
-                        text = "الجديد في NoorOS 0.1.1",
+                        text = "الجديد في NoorOS 0.1.3",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "مصادر PKG • PSPKG Arabic • تقسيم x4 • FTP 64KB",
+                        text = "NoorHub • NoorHubProbe • QR مزدوج • 9095 • CI SDK",
                         style = MaterialTheme.typography.labelSmall,
                         color = primary
                     )

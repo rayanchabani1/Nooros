@@ -448,6 +448,7 @@ private fun AllAppsHomePage(
             SlashCommandId.FILES -> onNavigate(NoorRoute.FILE_MANAGER)
             SlashCommandId.MCP -> onNavigate(NoorRoute.MCP_CLIENT)
             SlashCommandId.PS4 -> onNavigate(NoorRoute.PS4_BRIDGE)
+            SlashCommandId.NOORHUB -> onNavigate(NoorRoute.NOORHUB)
             SlashCommandId.EXTENSIONS_HUB -> onNavigate(NoorRoute.EXTENSIONS_HUB)
             SlashCommandId.PERF_PROFILE -> onCyclePerformanceProfile()
             SlashCommandId.KHATMAH -> onOpenWorshipPage()
@@ -856,6 +857,12 @@ private fun AllAppsHomePage(
                                 active = false,
                                 onClick = { onNavigate(NoorRoute.PS4_BRIDGE) },
                                 modifier = Modifier.testTag("home_ps4_chip")
+                            )
+                            StatusPill(
+                                label = "NoorHub",
+                                active = true,
+                                onClick = { onNavigate(NoorRoute.NOORHUB) },
+                                modifier = Modifier.testTag("home_noorhub_chip")
                             )
                             StatusPill(
                                 label = "100 إضافة",

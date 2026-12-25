@@ -156,7 +156,7 @@ fun ControlHubPage(
                         .testTag("open_changelog_badge")
                 ) {
                     Text(
-                        text = "v0.1.1",
+                        text = "v0.1.3",
                         style = MaterialTheme.typography.labelMedium,
                         color = primary,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -204,6 +204,51 @@ fun ControlHubPage(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // Featured Tool: NoorHub Unified XMB OLED Hub (/noorhub)
+        item {
+            OledCard(
+                highlighted = true,
+                onClick = { onNavigate(NoorRoute.NOORHUB) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("open_noorhub_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = primary.copy(alpha = 0.22f),
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Hub,
+                            contentDescription = "NoorHub الموحّد",
+                            tint = primary,
+                            modifier = Modifier.padding(11.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "NoorHub • مركز XMB الموحّد (/noorhub)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "70 فكرة • فحص 7 منافذ • ps4-payload-dev • QR • جلسة مؤقتة (/data/noorhub/)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = primary)
                 }
             }
         }
@@ -847,19 +892,19 @@ fun ControlHubPage(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "NoorOS Launcher · v0.1.1",
+                            text = "NoorOS Launcher · v0.1.3",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "مصادر PKG · تسريع x4 · مدير ملفات · MCP HTTPS · مركز 100 فكرة · ختمة القرآن",
+                            text = "NoorHub (XMB) · مصادر PKG · تسريع x4 · مدير ملفات · MCP HTTPS · ختمة القرآن",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "اضغط لعرض تفاصيل التحديث 0.1.1",
+                            text = "اضغط لعرض تفاصيل التحديث 0.1.3",
                             style = MaterialTheme.typography.labelSmall,
                             color = primary,
                             fontWeight = FontWeight.Bold

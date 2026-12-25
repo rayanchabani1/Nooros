@@ -1,7 +1,18 @@
-name: Build PS4 Companion Payload
+name: Build PS4 Companion Payload (v0.1.3)
 
 on:
   workflow_dispatch:
+    inputs:
+      sdk_mode:
+        description: "SDK mode override (auto | ps4_payload_sdk | openorbis | smoke_test)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - ps4_payload_sdk
+          - openorbis
+          - smoke_test
   push:
     branches:
       - main
@@ -28,20 +39,38 @@ jobs:
             lld \
             llvm
 
+      - name: Auto-detect PS4 SDK mode
+        id: detect_sdk
+        run: |
+          REQUESTED="${{ github.event.inputs.sdk_mode || 'auto' }}"
+          DETECTED="smoke-test"
+
+          if [ "$REQUESTED" = "ps4_payload_sdk" ] || ([ "$REQUESTED" = "auto" ] && [ -n "${PS4_PAYLOAD_SDK:-}" ] && [ -d "${PS4_PAYLOAD_SDK}" ]); then
+            if [ -n "${PS4_PAYLOAD_SDK:-}" ] && [ -d "${PS4_PAYLOAD_SDK}" ]; then
+              DETECTED="PS4_PAYLOAD_SDK"
+            else
+              echo "::warning::PS4_PAYLOAD_SDK env var/path not mounted — falling back to safe smoke-test."
+            fi
+          elif [ "$REQUESTED" = "openorbis" ] || ([ "$REQUESTED" = "auto" ] && [ -n "${OO_PS4_TOOLCHAIN:-}" ] && [ -d "${OO_PS4_TOOLCHAIN}" ]); then
+            if [ -n "${OO_PS4_TOOLCHAIN:-}" ] && [ -d "${OO_PS4_TOOLCHAIN}" ]; then
+              DETECTED="OO_PS4_TOOLCHAIN"
+            else
+              echo "::warning::OO_PS4_TOOLCHAIN env var/path not mounted — falling back to safe smoke-test."
+            fi
+          fi
+
+          echo "mode=$DETECTED" >> "$GITHUB_OUTPUT"
+          echo "Selected SDK mode: $DETECTED"
+
       # --------------------------------------------------------------------
-      # REAL PS4 SDK HOOK (configure ONE when ready for real PS4 Slim runs):
+      # REAL PS4 SDK HOOKS (optional — mount ONE trusted SDK release before `make`):
+      #   Option A — ps4-payload-dev/sdk:
+      #     export PS4_PAYLOAD_SDK=/opt/ps4-payload-sdk
+      #   Option B — OpenOrbis-PS4-Toolchain:
+      #     export OO_PS4_TOOLCHAIN=/opt/OpenOrbis/PS4Toolchain
       #
-      # Option A — ps4-payload-dev/sdk (John Törnblom):
-      #   Clone/download the exact release tarball you trust, extract to
-      #   /opt/ps4-payload-sdk, and export PS4_PAYLOAD_SDK=/opt/ps4-payload-sdk
-      #   in $GITHUB_ENV before running `make`.
-      #
-      # Option B — OpenOrbis/OpenOrbis-PS4-Toolchain:
-      #   Download the exact OpenOrbis release for Linux, extract to
-      #   /opt/OpenOrbis/PS4Toolchain, and export OO_PS4_TOOLCHAIN in $GITHUB_ENV.
-      #
-      # Until one of those SDKs is attached, `make` builds a safe smoke-test
-      # binary verifying syntax, ELF->BIN conversion, and artifact packaging.
+      # Port 9095 is strictly read-only status JSON for isolated testing.
+      # No kernel patches, no fake offsets, and no Sony Settings modifications.
       # --------------------------------------------------------------------
 
       - name: Build ELF and BIN
@@ -49,10 +78,11 @@ jobs:
           make clean
           make all
 
-      - name: Verify .bin exists and is non-empty
+      - name: Verify ELF header (readelf), non-empty BIN, and SHA-256
         run: |
           ELF="build/nooros_companion.elf"
           BIN="build/nooros_companion.bin"
+          SUM="build/nooros_companion.bin.sha256"
 
           if [ ! -f "$ELF" ] || [ ! -s "$ELF" ]; then
             echo "::error::Build failed: $ELF is missing or 0 bytes!"
@@ -66,17 +96,30 @@ jobs:
 
           ELF_SIZE=$(stat -c%s "$ELF")
           BIN_SIZE=$(stat -c%s "$BIN")
-          echo "ELF size: ${ELF_SIZE} bytes"
-          echo "BIN size: ${BIN_SIZE} bytes"
-
           if [ "$BIN_SIZE" -le 0 ]; then
             echo "::error::$BIN is empty!"
             exit 1
           fi
 
-          echo "### Build Output Summary" >> "$GITHUB_STEP_SUMMARY"
-          echo "- \`$ELF\`: **${ELF_SIZE} bytes**" >> "$GITHUB_STEP_SUMMARY"
-          echo "- \`$BIN\`: **${BIN_SIZE} bytes**" >> "$GITHUB_STEP_SUMMARY"
+          echo "=== readelf -h $ELF ==="
+          readelf -h "$ELF" | tee build/readelf_summary.txt
+
+          sha256sum "$BIN" > "$SUM"
+          SHA256=$(awk '{print $1}' "$SUM")
+
+          {
+            echo "### NoorOS PS4 Companion Build Summary (v0.1.3)"
+            echo ""
+            echo "| Check | Value |"
+            echo "| :--- | :--- |"
+            echo "| **SDK Mode** | \`${{ steps.detect_sdk.outputs.mode }}\` |"
+            echo "| **ELF Size** | **${ELF_SIZE} bytes** |"
+            echo "| **BIN Size** | **${BIN_SIZE} bytes** |"
+            echo "| **BIN SHA-256** | \`${SHA256}\` |"
+            echo "| **Status Port** | \`TCP 9095 (read-only)\` |"
+            echo ""
+            echo "> تذكير أمان: لا ترسل ملفات JSON الخاصة بـ PKG إلى 9090 أو 9020 أو 9021."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload ps4-payload-bin artifact
         uses: actions/upload-artifact@v4
@@ -85,5 +128,7 @@ jobs:
           path: |
             build/nooros_companion.bin
             build/nooros_companion.elf
+            build/nooros_companion.bin.sha256
+            build/readelf_summary.txt
           if-no-files-found: error
           retention-days: 14

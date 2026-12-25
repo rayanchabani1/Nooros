@@ -50,21 +50,24 @@ git push -u origin test-payload
 
 ---
 
-## 2. التحقق من نجاح البناء والـ Artifact
+## 2. التحقق السريع بعد البناء في GitHub Actions (v0.1.3)
 
-1. افتح تبويب **Actions** في GitHub واختر **Build PS4 Companion Payload**.
-2. يعمل السير تلقائياً عند الدفع على `main` أو `test-payload` (أو يدوياً عبر **Run workflow**).
-3. تأكد أن خطوة **Verify .bin exists and is non-empty** انتهت بعلامة خضراء وأن حجم `build/nooros_companion.bin` أكبر من `0` بايت (سيفشل البناء تلقائياً إن كان فارغاً).
+1. افتح تبويب **Actions** في GitHub واختر **Build PS4 Companion Payload (v0.1.3)**.
+2. يعمل السير تلقائياً عند الدفع على `main` أو `test-payload` (أو يدوياً عبر **Run workflow** مع خيار `sdk_mode`).
+3. راجع جدول الملخص (**Job Summary**) وتأكد من:
+   - ظهور **SDK Mode** (`PS4_PAYLOAD_SDK` أو `OO_PS4_TOOLCHAIN` أو `smoke-test`).
+   - نجاح فحص **`readelf -h`** ووجود `readelf_summary.txt` داخل الحزمة.
+   - أن حجم `build/nooros_companion.bin` أكبر من `0` بايت (يفشل البناء تلقائياً إن كان فارغاً).
+   - حفظ بصمة **`BIN SHA-256`** من `nooros_companion.bin.sha256` لمطابقتها قبل الإرسال.
 4. من أسفل صفحة التشغيل، حمّل الـ Artifact المسمّى **`ps4-payload-bin`**.
 
 ---
 
-## 3. الإرسال إلى المنفذ `9090` من تطبيق NoorOS
+## 3. الإرسال إلى `9090` أو `9021` من تطبيق NoorOS 0.1.3
 
 1. فك الضغط عن `ps4-payload-bin` واحفظ ملف **`nooros_companion.bin`** في هاتفك.
-2. فعّل **PayLoader / BinLoader Server** من إعدادات GoldHEN على PS4 Slim (`9090`).
-3. افتح **NoorOS** → ادخل إلى **`/ps4`** → تبويب **PKG وPayload**.
-4. في قسم **إرسال Payload** اختر ملف `.bin` واضغط **إرسال** إلى المنفذ **`9090`**.
-5. *(بعد الربط بـ SDK فعلي)* يمكنك فحص الحالة على المنفذ `9095` من أي عميل TCP على نفس الشبكة المحلية.
+2. فعّل **PayLoader / BinLoader (`9090`)** في GoldHEN أو **`elfldr` (`9021/9020`)** في المكدّس المفتوح.
+3. افتح **NoorOS** → **`/noorhub`** أو **`/ps4`** → تبويب **PKG وPayload**.
+4. اختر ملف `.bin` واضغط **إرسال** إلى المنفذ المناسب، ثم استخدم **مراقب 9095 الحي** داخل `/noorhub` بعد تشغيل نسخة مبنية بـ SDK فعلي.
 
-> **تحذير مهم:** لا تُرسل أبداً طلبات أو ملفات **JSON الخاصة بـ Remote PKG Installer** إلى المنفذ **`9090`**؛ هذا المنفذ مخصّص حصراً لملفات البايلود الخام (`.bin` / `.elf`) وإرسال JSON إليه يؤدي إلى `Warning: Invalid payload format` داخل GoldHEN (تطبيق NoorOS يحظر ذلك تلقائياً في الإصدار `0.1.0+`).
+> **تحذير أمان ثلاثي:** لا تُرسل أبداً ملفات أو طلبات **JSON الخاصة بـ Remote PKG Installer** إلى المنافذ **`9090` أو `9020` أو `9021`**؛ هذا يؤدي إلى `Warning: Invalid payload format`، وتطبيق NoorOS يحظر ذلك تلقائياً. كما لا يغيّر هذا المشروع إعدادات Sony الأصلية (`SceShellUI`) ولا يحتوي على أي offsets وهمية.

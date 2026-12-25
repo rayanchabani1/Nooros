@@ -193,7 +193,7 @@ class McpHttpsClient {
                 "clientInfo",
                 JSONObject()
                     .put("name", "NoorOS")
-                    .put("version", "0.1.1")
+                    .put("version", "0.1.3")
             )
         val raw = sendJsonRpc(
             profile = profile,

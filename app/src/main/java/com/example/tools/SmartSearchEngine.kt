@@ -7,6 +7,7 @@ enum class SlashCommandId {
     FILES,
     MCP,
     PS4,
+    NOORHUB,
     EXTENSIONS_HUB,
     PERF_PROFILE,
     KHATMAH,
@@ -49,6 +50,7 @@ object SmartSearchEngine {
 
     val allCommands: List<SlashCommandItem> = listOf(
         SlashCommandItem(SlashCommandId.PS4, "/ps4", "جسر PS4 / GoldHEN", "محرك نقل ذكي (RPI/FTP) • طابور دائم • Payload"),
+        SlashCommandItem(SlashCommandId.NOORHUB, "/noorhub", "مركز NoorHub الموحّد (XMB)", "فحص 7 منافذ • ps4-payload-dev • QR • جلسة مؤقتة"),
         SlashCommandItem(SlashCommandId.FILES, "/files", "مدير الملفات المتطور", "تصفح المساحة المحلية وSAF وضغط ZIP"),
         SlashCommandItem(SlashCommandId.MCP, "/mcp", "عميل ربط MCP (HTTPS)", "الاتصال بخوادم MCP وتشغيل الأدوات"),
         SlashCommandItem(SlashCommandId.EXTENSIONS_HUB, "/hub", "مركز الإضافات (100 فكرة)", "تفعيل وإيقاف الإضافات حسب الحزم العشر"),

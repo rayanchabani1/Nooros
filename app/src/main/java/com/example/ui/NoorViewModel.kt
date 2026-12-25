@@ -70,6 +70,7 @@ enum class NoorRoute {
     FILE_MANAGER,
     MCP_CLIENT,
     PS4_BRIDGE,
+    NOORHUB,
     EXTENSIONS_HUB,
     HIDDEN_VAULT,
     SETTINGS,

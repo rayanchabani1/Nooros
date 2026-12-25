@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.Radar
@@ -135,6 +136,7 @@ fun Ps4BridgeScreen(
     queueController: Ps4QueueController,
     pendingTransfer: PendingPs4Transfer?,
     onClearPendingTransfer: () -> Unit,
+    onOpenNoorHub: () -> Unit = {},
     onBack: () -> Unit,
     onNotify: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -358,7 +360,7 @@ fun Ps4BridgeScreen(
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "رجوع")
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("جسر PS4 الذكي • 0.1.1", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("جسر PS4 الذكي • 0.1.3", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
                         text = activeProfile?.let { "${it.name} • ${it.hostIp}" }
                             ?: "أضف جهاز PS4 أو امسح الشبكة المحلية",
@@ -373,6 +375,16 @@ fun Ps4BridgeScreen(
                         label = d.route.shortBadge,
                         active = d.route != TransferRoute.UNAVAILABLE,
                         activeColor = if (d.route != TransferRoute.UNAVAILABLE) primary else errorColor
+                    )
+                }
+                IconButton(
+                    onClick = onOpenNoorHub,
+                    modifier = Modifier.testTag("ps4_open_noorhub_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Hub,
+                        contentDescription = "فتح NoorHub",
+                        tint = primary
                     )
                 }
             }

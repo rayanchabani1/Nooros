@@ -4,9 +4,11 @@ import android.content.Context
 import com.example.system.SystemControlsHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -29,6 +31,10 @@ class Ps4QueueController(
     val transferConfig = TransferConfig()
     val sourcesStore = PkgSourcesStore(appContext)
     val sourcesClient = PkgSourcesClient(bridgeClient, transferConfig)
+    val hubStore = NoorHubStore(appContext)
+    val hubProbe = NoorHubProbe(appContext)
+    val hubSessionManager = NoorHubSessionManager(hubProbe, hubStore)
+    val hubEngine = NoorHubEngine(appContext, hubProbe, hubSessionManager)
     val fastEngine = FastPs4TransferEngine(appContext, bridgeClient, transferConfig, sourcesClient)
     val engine = fastEngine.core
 
@@ -61,6 +67,23 @@ class Ps4QueueController(
 
     private val _pkgCheckProgress = MutableStateFlow<String?>(null)
     val pkgCheckProgress: StateFlow<String?> = _pkgCheckProgress
+
+    // Unified NoorHub 0.1.3 StateFlows (single source of truth shared by /noorhub & /ps4)
+    private val _hubReadiness = MutableStateFlow(NoorHubReadinessScore())
+    val hubReadiness: StateFlow<NoorHubReadinessScore> = _hubReadiness
+
+    private val _hubStorageSummary = MutableStateFlow(
+        NoorHubFtpStorageSummary(localStagingBytes = hubProbe.getLocalStagingBytes())
+    )
+    val hubStorageSummary: StateFlow<NoorHubFtpStorageSummary> = _hubStorageSummary
+
+    private val _companionMonitor = MutableStateFlow(NoorHubCompanionMonitorState())
+    val companionMonitor: StateFlow<NoorHubCompanionMonitorState> = _companionMonitor
+
+    private val _hubSessionHistory = MutableStateFlow(hubStore.loadSessionHistory())
+    val hubSessionHistory: StateFlow<List<NoorHubSessionHistoryEntry>> = _hubSessionHistory
+
+    private var companionMonitorJob: Job? = null
 
     private val pauseFlags = ConcurrentHashMap<String, AtomicBoolean>()
     private val cancelFlags = ConcurrentHashMap<String, AtomicBoolean>()
@@ -478,4 +501,104 @@ class Ps4QueueController(
     }
 
     fun exportHubJson(): String = sourcesStore.exportHubJson(_pkgSources.value, _pkgItems.value)
+
+    // ── NoorHub 0.1.3 Unified State Actions ──
+
+    fun updateReadinessFromReport(report: NoorHubCapabilityReport?) {
+        _hubReadiness.value = hubProbe.computeReadinessScore(report)
+        _hubStorageSummary.update { it.copy(localStagingBytes = hubProbe.getLocalStagingBytes()) }
+    }
+
+    fun refreshFtpStorage(profile: Ps4DeviceProfile) {
+        scope.launch {
+            val summary = hubProbe.inspectFtpStorage(profile)
+            _hubStorageSummary.value = summary
+            appendLog(
+                Ps4LogEntry(
+                    category = "STORAGE",
+                    target = "${profile.hostIp}/data/pkg",
+                    success = summary.error == null,
+                    latencyMs = 0L,
+                    summary = summary.error ?: "${summary.pkgFileCount} ملف • ${com.example.files.FileManagerEngine.formatSize(summary.pkgTotalBytes)}"
+                )
+            )
+        }
+    }
+
+    fun refreshLocalStagingSize() {
+        _hubStorageSummary.update { it.copy(localStagingBytes = hubProbe.getLocalStagingBytes()) }
+    }
+
+    fun cleanupStagingCacheAndRefresh(): Long {
+        val (count, cleared) = Ps4TransferStore.clearStaging(appContext)
+        _hubStorageSummary.update { it.copy(localStagingBytes = hubProbe.getLocalStagingBytes()) }
+        appendLog(
+            Ps4LogEntry("CACHE", "ps4_staging", true, 0L, "تم تنظيف $count ملف (${com.example.files.FileManagerEngine.formatSize(cleared)})")
+        )
+        return cleared
+    }
+
+    fun updateSessionHistory(next: List<NoorHubSessionHistoryEntry>) {
+        _hubSessionHistory.value = next
+    }
+
+    fun clearSessionHistory() {
+        hubStore.clearSessionHistory()
+        _hubSessionHistory.value = emptyList()
+    }
+
+    fun startCompanionMonitor(hostIp: String, port: Int = 9095, intervalMs: Long = 5000L) {
+        stopCompanionMonitor()
+        val cleanHost = hostIp.trim()
+        if (cleanHost.isBlank()) return
+        _companionMonitor.value = NoorHubCompanionMonitorState(
+            running = true,
+            statusMessage = "جارٍ مراقبة $cleanHost:$port..."
+        )
+        companionMonitorJob = scope.launch {
+            var failures = 0
+            var alerted = false
+            while (isActive) {
+                val json = hubProbe.readCompanionStatus(cleanHost, port)
+                if (!json.isNullOrBlank()) {
+                    failures = 0
+                    alerted = false
+                    _companionMonitor.value = NoorHubCompanionMonitorState(
+                        running = true,
+                        online = true,
+                        latestJson = json,
+                        lastOkMs = System.currentTimeMillis(),
+                        consecutiveFailures = 0,
+                        disconnectAlert = false,
+                        statusMessage = "متصل • تحديث حي كل ${intervalMs / 1000}ث"
+                    )
+                } else {
+                    failures++
+                    val shouldAlert = failures >= 2
+                    _companionMonitor.update { prev ->
+                        prev.copy(
+                            running = true,
+                            online = false,
+                            consecutiveFailures = failures,
+                            disconnectAlert = shouldAlert,
+                            statusMessage = if (shouldAlert) "انقطاع! ($failures محاولات فاشلة)" else "لم يستجب المنفذ $port"
+                        )
+                    }
+                    if (shouldAlert && !alerted) {
+                        alerted = true
+                        onToast("تنبيه: انقطع الاتصال بخادم NoorOS Companion ($port)")
+                    }
+                }
+                delay(intervalMs)
+            }
+        }
+    }
+
+    fun stopCompanionMonitor() {
+        companionMonitorJob?.cancel()
+        companionMonitorJob = null
+        _companionMonitor.update {
+            it.copy(running = false, disconnectAlert = false, statusMessage = "متوقف")
+        }
+    }
 }

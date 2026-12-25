@@ -68,6 +68,8 @@ import com.example.ui.screens.HiddenVaultScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.IdleDhikrScreen
 import com.example.ui.screens.McpClientScreen
+import com.example.data.prefs.PerformanceProfile
+import com.example.ui.screens.NoorHubScreen
 import com.example.ui.screens.Ps4BridgeScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SmartFolderEditorDialog
@@ -323,6 +325,15 @@ private fun NoorOsRoot(
                     queueController = viewModel.ps4Queue,
                     pendingTransfer = pendingPs4Transfer,
                     onClearPendingTransfer = viewModel::clearPendingPs4Transfer,
+                    onOpenNoorHub = { viewModel.navigateTo(NoorRoute.NOORHUB) },
+                    onBack = { viewModel.navigateTo(NoorRoute.HOME) },
+                    onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+                )
+
+                NoorRoute.NOORHUB -> NoorHubScreen(
+                    queueController = viewModel.ps4Queue,
+                    animationsEnabled = state.settings.performanceProfile != PerformanceProfile.OLED_SAVER,
+                    onOpenFullPs4Bridge = { viewModel.navigateTo(NoorRoute.PS4_BRIDGE) },
                     onBack = { viewModel.navigateTo(NoorRoute.HOME) },
                     onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
                 )

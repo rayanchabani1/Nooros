@@ -805,7 +805,7 @@ fun SettingsScreen(
                                         "حالة اللانشر الافتراضي",
                                         if (health?.isDefaultLauncher == true) "مفعّل كرئيسية" else "تطبيق عادي حالياً"
                                     )
-                                    HealthMetricRow("الإصدار", "0.0.4")
+                                    HealthMetricRow("الإصدار", "0.0.6")
                                 }
                             }
                         }

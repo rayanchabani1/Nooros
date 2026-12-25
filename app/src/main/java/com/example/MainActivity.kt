@@ -69,6 +69,7 @@ import com.example.ui.screens.SmartFolderEditorDialog
 import com.example.ui.screens.SmartFolderViewSheet
 import com.example.ui.screens.SystemMonitorScreen
 import com.example.ui.screens.SystemSettingsHubScreen
+import com.example.ui.screens.VisualRootEngineScreen
 import com.example.ui.theme.MyApplicationTheme
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -252,6 +253,13 @@ private fun NoorOsRoot(
                 )
 
                 NoorRoute.SYSTEM_SETTINGS_HUB -> SystemSettingsHubScreen(
+                    onBack = { viewModel.navigateTo(NoorRoute.HOME) },
+                    onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+                )
+
+                NoorRoute.VISUAL_ROOT_ENGINE -> VisualRootEngineScreen(
+                    activeThemePack = state.settings.themePack,
+                    onSelectTheme = viewModel::setThemePack,
                     onBack = { viewModel.navigateTo(NoorRoute.HOME) },
                     onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
                 )

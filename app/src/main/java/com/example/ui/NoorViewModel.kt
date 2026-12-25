@@ -64,6 +64,7 @@ enum class NoorRoute {
     HOME,
     SYSTEM_MONITOR,
     SYSTEM_SETTINGS_HUB,
+    VISUAL_ROOT_ENGINE,
     HIDDEN_VAULT,
     SETTINGS,
     IDLE_DHIKR

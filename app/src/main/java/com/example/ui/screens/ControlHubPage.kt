@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FlashlightOff
 import androidx.compose.material.icons.outlined.FlashlightOn
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.NotificationsActive
@@ -63,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -73,11 +75,13 @@ import com.example.system.NetworkKind
 import com.example.system.SystemControlsHelper
 import com.example.ui.NoorRoute
 import com.example.ui.NoorUiState
+import com.example.ui.components.ChangelogV006Dialog
 import com.example.ui.components.DarkModeRecommendationCard
 import com.example.ui.components.NoorGeometricEmblem
 import com.example.ui.components.OledCard
 import com.example.ui.components.RootLinkCard
 import com.example.ui.components.StatusPill
+import java.util.Locale
 
 @Composable
 fun ControlHubPage(
@@ -91,9 +95,13 @@ fun ControlHubPage(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val activity = context as? Activity
     val clipboard = LocalClipboardManager.current
     val primary = MaterialTheme.colorScheme.primary
+    val refreshRateHz = remember(view.display) {
+        view.display?.refreshRate?.toInt()?.takeIf { it > 0 } ?: 60
+    }
 
     var controls by remember {
         mutableStateOf(
@@ -105,6 +113,7 @@ fun ControlHubPage(
     }
 
     var noteDialogTarget by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    var showChangelog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -132,10 +141,14 @@ fun ControlHubPage(
                 Surface(
                     shape = CircleShape,
                     color = primary.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, primary.copy(alpha = 0.45f))
+                    border = BorderStroke(1.dp, primary.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { showChangelog = true }
+                        .testTag("open_changelog_badge")
                 ) {
                     Text(
-                        text = "v0.0.4",
+                        text = "v0.0.6",
                         style = MaterialTheme.typography.labelMedium,
                         color = primary,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -150,6 +163,55 @@ fun ControlHubPage(
         }
         item {
             RootLinkCard(onNotify = onNotify)
+        }
+
+        // Featured Max Visual Root Engine Banner
+        item {
+            OledCard(
+                highlighted = true,
+                onClick = { onNavigate(NoorRoute.VISUAL_ROOT_ENGINE) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("open_visual_root_engine_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = primary.copy(alpha = 0.2f),
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Layers,
+                            contentDescription = "محرك الروت البصري",
+                            tint = primary,
+                            modifier = Modifier.padding(11.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "محرك الروت البصري (Max Visual)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Overlays • الكثافة والخط • SystemUI • تصدير وحدة Magisk • سجل su الحقيقي • Panic Rollback",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        tint = primary
+                    )
+                }
+            }
         }
 
         // Featured Full System Settings Hub Banner
@@ -476,17 +538,26 @@ fun ControlHubPage(
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Outlined.Memory, contentDescription = null, tint = primary)
                         Text("مراقب النظام", style = MaterialTheme.typography.titleSmall)
+                        val thermalText = if (state.telemetry.batteryTempCelsius > 0f) {
+                            String.format(Locale.US, " · %.0f°C", state.telemetry.batteryTempCelsius)
+                        } else ""
                         Text(
-                            "البطارية ${state.telemetry.batteryPercent}% · RAM ${state.telemetry.ramFreeMb}MB",
+                            "${refreshRateHz}Hz · ${state.telemetry.batteryPercent}%$thermalText · ${state.telemetry.ramFreeMb}MB",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-                OledCard(onClick = { onNavigate(NoorRoute.HIDDEN_VAULT) }, modifier = Modifier.weight(1f)) {
+                OledCard(
+                    onClick = {
+                        onNotify("تم فتح خزينة الخصوصية السريعة")
+                        onNavigate(NoorRoute.HIDDEN_VAULT)
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Outlined.Lock, contentDescription = null, tint = primary)
-                        Text("خزينة الخصوصية", style = MaterialTheme.typography.titleSmall)
+                        Text("قفل وخزينة الخصوصية", style = MaterialTheme.typography.titleSmall)
                         Text(
                             "${state.hiddenApps.size} مخفي · ${state.lockedApps.size} مقفل",
                             style = MaterialTheme.typography.bodySmall,
@@ -525,9 +596,15 @@ fun ControlHubPage(
             }
         }
 
-        // 4. About NoorOS v0.0.3 Glass Card
+        // 4. About NoorOS v0.0.6 Glass Card + Interactive 20-Ideas Changelog
         item {
-            OledCard(modifier = Modifier.fillMaxWidth()) {
+            OledCard(
+                highlighted = true,
+                onClick = { showChangelog = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("about_changelog_card")
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -538,26 +615,37 @@ fun ControlHubPage(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "NoorOS Launcher · v0.0.4",
+                            text = "NoorOS Launcher · v0.0.6",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "توصية الوضع الداكن + تفعيل • ربط بروت (uid=0) لتحكم شامل بالنظام • مركز إعدادات النظام الكامل • حكمة اليوم • مؤقت التركيز • تنفس السكينة • مذكرات سريعة",
+                            text = "20 فكرة ذكية وعصرية · شريط زجاجي عائم · قبلة حقيقية · /commands · محول وحدات · تأكيد أنيق للنظام",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "اضغط لعرض الـ 20 فكرة الجديدة",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = primary,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                     Icon(
                         imageVector = Icons.Outlined.Info,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        tint = primary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
         }
+    }
+
+    if (showChangelog) {
+        ChangelogV006Dialog(onDismiss = { showChangelog = false })
     }
 
     val editing = noteDialogTarget

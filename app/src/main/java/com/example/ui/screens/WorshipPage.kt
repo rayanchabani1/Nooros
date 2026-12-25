@@ -29,8 +29,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.NightsStay
@@ -40,6 +42,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -49,6 +52,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,10 +79,13 @@ import com.example.prayer.PrayerName
 import com.example.radio.RadioPlaybackStatus
 import com.example.system.SystemControlsHelper
 import com.example.tools.DailyWisdomProvider
+import com.example.tools.HijriOccasionsCalculator
 import com.example.ui.NoorUiState
 import com.example.ui.components.OledCard
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.JetBrainsMono
+import kotlinx.coroutines.delay
+import java.util.Calendar
 import java.util.Locale
 
 private data class TasbihPreset(
@@ -111,6 +118,7 @@ fun WorshipPage(
     onTasbihTap: () -> Unit,
     onEnterIdle: () -> Unit,
     onToggleRadio: () -> Unit,
+    onOpenQibla: () -> Unit,
     onNotify: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -126,7 +134,33 @@ fun WorshipPage(
     var wisdomOffset by remember { mutableIntStateOf(0) }
     var selectedFocusMin by remember { mutableIntStateOf(25) }
     var showBreathingSheet by remember { mutableStateOf(false) }
+    var eyeRestRunning by remember { mutableStateOf(false) }
+    var eyeRestSecondsLeft by remember { mutableIntStateOf(20 * 60) }
     val wisdom = remember(wisdomOffset) { DailyWisdomProvider.wisdomForToday(wisdomOffset) }
+    val upcomingOccasions = remember { HijriOccasionsCalculator.upcomingOccasions() }
+
+    val timeAwareDhikr = remember {
+        when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+            in 4..11 -> "أذكار الصباح" to "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ"
+            in 15..20 -> "أذكار المساء" to "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ"
+            in 21..23, in 0..3 -> "أذكار النوم" to "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا"
+            else -> "ذكر وسط النهار" to "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"
+        }
+    }
+
+    LaunchedEffect(eyeRestRunning) {
+        if (!eyeRestRunning) return@LaunchedEffect
+        while (eyeRestRunning && eyeRestSecondsLeft > 0) {
+            delay(1_000L)
+            eyeRestSecondsLeft--
+        }
+        if (eyeRestRunning && eyeRestSecondsLeft == 0) {
+            SystemControlsHelper.vibrateTick(context, strong = true)
+            onNotify("حان وقت راحة العين (20 ثانية) مع تسبيحة سريعة")
+            eyeRestSecondsLeft = 20 * 60
+            eyeRestRunning = false
+        }
+    }
 
     val preset = tasbihPresets[selectedPresetIdx]
     val ringColor by animateColorAsState(
@@ -203,7 +237,156 @@ fun WorshipPage(
             }
         }
 
-        // 1. 5 Daily Prayers Tracker + Last 7 Days Dots
+        // 0.5 Auto Time-Aware Dhikr Pill (v0.0.6)
+        item {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = primary.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, primary.copy(alpha = 0.35f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("worship_time_aware_dhikr")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "مقترح الآن · ${timeAwareDhikr.first}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = timeAwareDhikr.second,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Outlined.AutoAwesome,
+                        contentDescription = null,
+                        tint = primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        // 0.7 Real Qibla Compass Button + Ramadan & Hijri Occasions Countdown (v0.0.6)
+        item {
+            OledCard(
+                highlighted = true,
+                onClick = onOpenQibla,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("worship_qibla_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = CircleShape,
+                            color = primary.copy(alpha = 0.18f),
+                            modifier = Modifier.size(42.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Explore,
+                                contentDescription = "بوصلة القبلة",
+                                tint = primary,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text("بوصلة القبلة الحقيقية", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "مستشعرات الجهاز + اهتزاز عند المحاذاة (${state.locationName})",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Text("فتح", style = MaterialTheme.typography.labelLarge, color = primary)
+                }
+            }
+        }
+
+        if (upcomingOccasions.isNotEmpty()) {
+            item {
+                val nextOcc = upcomingOccasions.first()
+                OledCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("worship_hijri_countdown_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = primary, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("المناسبات الهجرية القادمة", style = MaterialTheme.typography.titleSmall)
+                            }
+                            Text(
+                                text = "بعد ${nextOcc.daysRemaining} يوم",
+                                style = TextStyle(fontFamily = JetBrainsMono, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                                color = primary
+                            )
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "${nextOcc.name} (${nextOcc.hijriLabel})",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            LinearProgressIndicator(
+                                progress = { nextOcc.progressYear },
+                                modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                                color = primary,
+                                trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            upcomingOccasions.drop(1).take(3).forEach { occ ->
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                ) {
+                                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                        Text(occ.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+                                        Text("${occ.daysRemaining} يوم", style = MaterialTheme.typography.labelSmall, color = primary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 1. 5 Daily Prayers Tracker + Last 7 Days OLED Mini Bar Chart
         item {
             OledCard(
                 highlighted = doneCount == 5,
@@ -300,24 +483,32 @@ fun WorshipPage(
                         }
                     }
 
-                    // Last 7 days mini adherence bar
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    // Last 7 days OLED proportional mini bar chart (v0.0.6)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "آخر 7 أيام",
+                            text = "مخطط الالتزام · آخر 7 أيام",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom
+                        ) {
                             last7DaysLogs.forEach { (dayLabel, count) ->
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                val barFraction = (count / 5f).coerceIn(0.08f, 1f)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Bottom
+                                ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(10.dp)
-                                            .clip(CircleShape)
+                                            .width(14.dp)
+                                            .height((28f * barFraction).dp)
+                                            .clip(RoundedCornerShape(4.dp))
                                             .background(
                                                 when {
                                                     count >= 5 -> primary
@@ -326,11 +517,12 @@ fun WorshipPage(
                                                 }
                                             )
                                     )
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Spacer(modifier = Modifier.height(3.dp))
                                     Text(
                                         text = dayLabel,
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -672,6 +864,53 @@ fun WorshipPage(
                         }
                     }
                     Text("ابدأ", style = MaterialTheme.typography.labelLarge, color = primary)
+                }
+            }
+        }
+
+        // 5.5 20-20-20 Eye-Rest & Micro-Dhikr Timer (v0.0.6)
+        item {
+            val em = eyeRestSecondsLeft / 60
+            val es = eyeRestSecondsLeft % 60
+            OledCard(
+                highlighted = eyeRestRunning,
+                onClick = {
+                    if (eyeRestRunning) {
+                        eyeRestRunning = false
+                    } else {
+                        eyeRestSecondsLeft = 20 * 60
+                        eyeRestRunning = true
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("worship_eye_rest_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Outlined.Visibility, contentDescription = null, tint = primary)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text("مؤقت راحة العين والذكر (20-20-20)", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                if (eyeRestRunning) "جاري العد: ${String.format(Locale.US, "%02d:%02d", em, es)}"
+                                else "ينبهك باهتزاز لطيف كل 20 دقيقة",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (eyeRestRunning) primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Text(
+                        if (eyeRestRunning) "إيقاف" else "تفعيل",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = primary
+                    )
                 }
             }
         }

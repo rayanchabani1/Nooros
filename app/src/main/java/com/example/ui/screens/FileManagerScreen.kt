@@ -58,10 +58,12 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
@@ -134,6 +136,7 @@ fun FileManagerScreen(
     onAddSafTreeUri: (String) -> Unit,
     onRemoveSafTreeUri: (String) -> Unit,
     onSendTextToMcp: (fileName: String, content: String) -> Unit,
+    onSendFileToPs4: (localFile: File, asPayload: Boolean) -> Unit,
     onBack: () -> Unit,
     onNotify: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -307,7 +310,7 @@ fun FileManagerScreen(
                     Column {
                         Text("مدير الملفات المتطور", style = MaterialTheme.typography.titleLarge)
                         Text(
-                            "NoorOS v0.0.8 · آمن بدون أذونات تخزين واسعة",
+                            "NoorOS v0.0.9 · آمن بدون أذونات تخزين واسعة",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -596,6 +599,19 @@ fun FileManagerScreen(
                     }
                 }
                 if (actionEntry.source is ManagedEntrySource.Local) {
+                    if (!actionEntry.isDirectory) {
+                        val localFile = File(FileManagerEngine.workspaceRoot(context), actionEntry.source.relativePath)
+                        SheetActionRow("إرسال إلى PS4 (FTP)", Icons.Outlined.SportsEsports) {
+                            selectedEntry = null
+                            onSendFileToPs4(localFile, false)
+                        }
+                        if (actionEntry.extension == "bin" || actionEntry.extension == "elf") {
+                            SheetActionRow("إرسال كـ Payload إلى PS4", Icons.Outlined.Memory) {
+                                selectedEntry = null
+                                onSendFileToPs4(localFile, true)
+                            }
+                        }
+                    }
                     SheetActionRow("ضغط إلى أرشيف ZIP", Icons.Outlined.Archive) {
                         selectedEntry = null
                         scope.launch {

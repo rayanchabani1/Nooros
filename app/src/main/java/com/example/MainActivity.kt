@@ -68,6 +68,7 @@ import com.example.ui.screens.HiddenVaultScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.IdleDhikrScreen
 import com.example.ui.screens.McpClientScreen
+import com.example.ui.screens.Ps4BridgeScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SmartFolderEditorDialog
 import com.example.ui.screens.SmartFolderViewSheet
@@ -219,6 +220,7 @@ private fun NoorOsRoot(
         val focusTimerSecondsLeft by viewModel.focusTimerSecondsLeft.collectAsStateWithLifecycle()
         val focusTimerRunning by viewModel.focusTimerRunning.collectAsStateWithLifecycle()
         val pendingMcpFile by viewModel.pendingMcpFile.collectAsStateWithLifecycle()
+        val pendingPs4Transfer by viewModel.pendingPs4Transfer.collectAsStateWithLifecycle()
         val todayKey = viewModel.todayDateKey()
         val todayPrayerLog = remember(recentLogs, todayKey) {
             recentLogs.firstOrNull { it.dateKey == todayKey }
@@ -301,6 +303,9 @@ private fun NoorOsRoot(
                     onSendTextToMcp = { fileName, content ->
                         viewModel.sendFileToMcp(fileName, content)
                     },
+                    onSendFileToPs4 = { file, asPayload ->
+                        viewModel.sendFileToPs4(file, asPayload)
+                    },
                     onBack = { viewModel.navigateTo(NoorRoute.HOME) },
                     onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
                 )
@@ -308,6 +313,13 @@ private fun NoorOsRoot(
                 NoorRoute.MCP_CLIENT -> McpClientScreen(
                     pendingSharedFile = pendingMcpFile,
                     onClearPendingSharedFile = viewModel::clearPendingMcpFile,
+                    onBack = { viewModel.navigateTo(NoorRoute.HOME) },
+                    onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+                )
+
+                NoorRoute.PS4_BRIDGE -> Ps4BridgeScreen(
+                    pendingTransfer = pendingPs4Transfer,
+                    onClearPendingTransfer = viewModel::clearPendingPs4Transfer,
                     onBack = { viewModel.navigateTo(NoorRoute.HOME) },
                     onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
                 )

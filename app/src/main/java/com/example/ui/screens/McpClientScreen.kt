@@ -246,7 +246,7 @@ fun McpClientScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = connectedServerInfo ?: "اتصال مشفر حصراً عبر TLS/HTTPS • NoorOS 0.0.8",
+                        text = connectedServerInfo ?: "اتصال مشفر حصراً عبر TLS/HTTPS • NoorOS 0.0.9",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (connectedServerInfo != null) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant,

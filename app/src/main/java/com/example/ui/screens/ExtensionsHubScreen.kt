@@ -290,7 +290,7 @@ fun ExtensionsHubScreen(
                                             color = primary.copy(alpha = 0.18f)
                                         ) {
                                             Text(
-                                                text = "0.0.8",
+                                                text = "0.0.9",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = primary,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

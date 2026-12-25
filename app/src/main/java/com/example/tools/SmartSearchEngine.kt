@@ -6,6 +6,7 @@ import kotlin.math.abs
 enum class SlashCommandId {
     FILES,
     MCP,
+    PS4,
     EXTENSIONS_HUB,
     PERF_PROFILE,
     KHATMAH,
@@ -39,14 +40,15 @@ data class ConversionResult(
 )
 
 /**
- * Smart Search Engine for NoorOS v0.0.8:
- * - Instant Slash Commands (/files, /mcp, /hub, /perf, /khatmah, /pass, /wifi, /bt, /dark, /torch, /root, /qibla, ...)
+ * Smart Search Engine for NoorOS v0.0.9:
+ * - Instant Slash Commands (/files, /mcp, /ps4, /hub, /perf, /khatmah, /pass, /wifi, /bt, /dark, /torch, /root, /qibla, ...)
  * - Exact offline Unit Conversions (length, weight, temperature, data)
  * - Transparently labeled Reference Currency Conversions (clearly marked as local reference rates)
  */
 object SmartSearchEngine {
 
     val allCommands: List<SlashCommandItem> = listOf(
+        SlashCommandItem(SlashCommandId.PS4, "/ps4", "جسر PS4 / GoldHEN", "إدارة FTP وتثبيت PKG مباشر وإرسال Payload"),
         SlashCommandItem(SlashCommandId.FILES, "/files", "مدير الملفات المتطور", "تصفح المساحة المحلية وSAF وضغط ZIP"),
         SlashCommandItem(SlashCommandId.MCP, "/mcp", "عميل ربط MCP (HTTPS)", "الاتصال بخوادم MCP وتشغيل الأدوات"),
         SlashCommandItem(SlashCommandId.EXTENSIONS_HUB, "/hub", "مركز الإضافات (100 فكرة)", "تفعيل وإيقاف الإضافات حسب الحزم العشر"),

@@ -425,6 +425,7 @@ private fun AllAppsHomePage(
         when (id) {
             SlashCommandId.FILES -> onNavigate(NoorRoute.FILE_MANAGER)
             SlashCommandId.MCP -> onNavigate(NoorRoute.MCP_CLIENT)
+            SlashCommandId.PS4 -> onNavigate(NoorRoute.PS4_BRIDGE)
             SlashCommandId.EXTENSIONS_HUB -> onNavigate(NoorRoute.EXTENSIONS_HUB)
             SlashCommandId.PERF_PROFILE -> onCyclePerformanceProfile()
             SlashCommandId.KHATMAH -> onOpenWorshipPage()
@@ -829,6 +830,12 @@ private fun AllAppsHomePage(
                                 onClick = { onNavigate(NoorRoute.MCP_CLIENT) }
                             )
                             StatusPill(
+                                label = "PS4",
+                                active = false,
+                                onClick = { onNavigate(NoorRoute.PS4_BRIDGE) },
+                                modifier = Modifier.testTag("home_ps4_chip")
+                            )
+                            StatusPill(
                                 label = "100 إضافة",
                                 active = false,
                                 onClick = { onNavigate(NoorRoute.EXTENSIONS_HUB) }
@@ -1138,7 +1145,7 @@ private fun AllAppsHomePage(
                                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                                     if (state.searchQuery.isEmpty()) {
                                         Text(
-                                            text = "ابحث، أو جرّب /files · /mcp · /hub · /perf",
+                                            text = "ابحث، أو جرّب /ps4 · /files · /mcp · /hub",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,

@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.Wifi
@@ -155,7 +156,7 @@ fun ControlHubPage(
                         .testTag("open_changelog_badge")
                 ) {
                     Text(
-                        text = "v0.0.8",
+                        text = "v0.0.9",
                         style = MaterialTheme.typography.labelMedium,
                         color = primary,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -207,7 +208,52 @@ fun ControlHubPage(
             }
         }
 
-        // v0.0.8 Featured Tools: File Manager + HTTPS MCP Client + 100-Idea Extensions Hub
+        // v0.0.9 Featured Tool: PS4 / GoldHEN Bridge (/ps4)
+        item {
+            OledCard(
+                highlighted = true,
+                onClick = { onNavigate(NoorRoute.PS4_BRIDGE) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("open_ps4_bridge_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = primary.copy(alpha = 0.2f),
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.SportsEsports,
+                            contentDescription = "جسر PS4 / GoldHEN",
+                            tint = primary,
+                            modifier = Modifier.padding(11.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "جسر PS4 / GoldHEN (/ps4)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "FTP كامل (2121) • تثبيت PKG مباشر (12800/9090) • إرسال Payload • ماسح LAN",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = primary)
+                }
+            }
+        }
+
+        // Featured Tools: File Manager + HTTPS MCP Client + 100-Idea Extensions Hub
         item {
             OledCard(
                 highlighted = true,
@@ -801,19 +847,19 @@ fun ControlHubPage(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "NoorOS Launcher · v0.0.8",
+                            text = "NoorOS Launcher · v0.0.9",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "مدير ملفات متطور · MCP HTTPS · مركز 100 فكرة · زجاج ناعم · ختمة القرآن والسنن · ملفات أداء ذكية",
+                            text = "جسر PS4 / GoldHEN · مدير ملفات · MCP HTTPS · مركز 100 فكرة · ختمة القرآن والسنن",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "اضغط لعرض تفاصيل التحديث 0.0.8",
+                            text = "اضغط لعرض تفاصيل التحديث 0.0.9",
                             style = MaterialTheme.typography.labelSmall,
                             color = primary,
                             fontWeight = FontWeight.Bold

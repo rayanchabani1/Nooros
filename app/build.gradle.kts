@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.nooros.kqzmxp"
     minSdk = 24
     targetSdk = 37
-    versionCode = 8
-    versionName = "0.0.8"
+    versionCode = 9
+    versionName = "0.0.9"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -122,6 +122,7 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.logging.interceptor)
+  implementation(libs.commons.net)
   implementation(libs.moshi.kotlin)
   implementation(libs.okhttp)
   // implementation(libs.play.services.location)

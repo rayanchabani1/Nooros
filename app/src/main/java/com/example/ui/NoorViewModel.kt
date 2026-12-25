@@ -69,6 +69,7 @@ enum class NoorRoute {
     VISUAL_ROOT_ENGINE,
     FILE_MANAGER,
     MCP_CLIENT,
+    PS4_BRIDGE,
     EXTENSIONS_HUB,
     HIDDEN_VAULT,
     SETTINGS,
@@ -94,6 +95,12 @@ sealed interface PendingUnlockAction {
     data class ToggleAppLock(val app: InstalledApp, val newLocked: Boolean) : PendingUnlockAction
     data object DisablePin : PendingUnlockAction
 }
+
+data class PendingPs4Transfer(
+    val localFilePath: String,
+    val fileName: String,
+    val asPayload: Boolean
+)
 
 data class ClockDisplay(
     val timeText: String = "00:00",
@@ -202,6 +209,9 @@ class NoorViewModel(
 
     private val _pendingMcpFile = MutableStateFlow<Pair<String, String>?>(null)
     val pendingMcpFile: StateFlow<Pair<String, String>?> = _pendingMcpFile
+
+    private val _pendingPs4Transfer = MutableStateFlow<PendingPs4Transfer?>(null)
+    val pendingPs4Transfer: StateFlow<PendingPs4Transfer?> = _pendingPs4Transfer
 
     private var focusTimerAutoEnabledFocus = false
     private var vaultLastUnlockedMs: Long = 0L
@@ -1207,6 +1217,20 @@ class NoorViewModel(
 
     fun clearPendingMcpFile() {
         _pendingMcpFile.value = null
+    }
+
+    fun sendFileToPs4(localFile: java.io.File, asPayload: Boolean) {
+        registerInteraction()
+        _pendingPs4Transfer.value = PendingPs4Transfer(
+            localFilePath = localFile.absolutePath,
+            fileName = localFile.name,
+            asPayload = asPayload
+        )
+        _route.value = NoorRoute.PS4_BRIDGE
+    }
+
+    fun clearPendingPs4Transfer() {
+        _pendingPs4Transfer.value = null
     }
 
     fun setPerformanceProfile(profile: PerformanceProfile) {

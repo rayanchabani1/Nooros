@@ -55,15 +55,19 @@ import com.example.prayer.PrayerAlarmScheduler
 import com.example.prayer.PrayerName
 import com.example.prayer.PrayerTimeCalculator
 import com.example.security.AppLockHelper
+import com.example.tools.FeatureCatalog
 import com.example.ui.NoorRoute
 import com.example.ui.NoorViewModel
 import com.example.ui.PendingUnlockAction
 import com.example.ui.components.PinLockDialog
 import com.example.ui.screens.AppActionsSheet
 import com.example.ui.screens.AzanOverlay
+import com.example.ui.screens.ExtensionsHubScreen
+import com.example.ui.screens.FileManagerScreen
 import com.example.ui.screens.HiddenVaultScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.IdleDhikrScreen
+import com.example.ui.screens.McpClientScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SmartFolderEditorDialog
 import com.example.ui.screens.SmartFolderViewSheet
@@ -71,6 +75,7 @@ import com.example.ui.screens.SystemMonitorScreen
 import com.example.ui.screens.SystemSettingsHubScreen
 import com.example.ui.screens.VisualRootEngineScreen
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.NoorVisualConfig
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -89,7 +94,23 @@ class MainActivity : ComponentActivity() {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val appsRepo = (application as NoorOsApp).repository.appsRepo
 
-            MyApplicationTheme(themePack = state.settings.themePack) {
+            val profile = state.settings.performanceProfile
+            val visualConfig = remember(
+                profile,
+                state.settings.enabledFeatureIds
+            ) {
+                NoorVisualConfig(
+                    softGlassEnabled = state.settings.isFeatureEnabled(FeatureCatalog.SOFT_GLASS_GLOW),
+                    glowIntensity = profile.glowIntensity,
+                    animationsEnabled = profile.animationsEnabled,
+                    nightDimOverlay = state.settings.isFeatureEnabled(FeatureCatalog.REDUCED_NIGHT_GLOW)
+                )
+            }
+
+            MyApplicationTheme(
+                themePack = state.settings.themePack,
+                visualConfig = visualConfig
+            ) {
                 NoorOsRoot(
                     viewModel = viewModel,
                     appsRepo = appsRepo
@@ -197,6 +218,7 @@ private fun NoorOsRoot(
         val quickNotes by viewModel.quickNotes.collectAsStateWithLifecycle()
         val focusTimerSecondsLeft by viewModel.focusTimerSecondsLeft.collectAsStateWithLifecycle()
         val focusTimerRunning by viewModel.focusTimerRunning.collectAsStateWithLifecycle()
+        val pendingMcpFile by viewModel.pendingMcpFile.collectAsStateWithLifecycle()
         val todayKey = viewModel.todayDateKey()
         val todayPrayerLog = remember(recentLogs, todayKey) {
             recentLogs.firstOrNull { it.dateKey == todayKey }
@@ -240,6 +262,14 @@ private fun NoorOsRoot(
                     onPreviewAzan = viewModel::previewAzanOverlay,
                     onTogglePrayer = viewModel::togglePrayerLogged,
                     onTasbihTap = viewModel::recordTasbihTap,
+                    onAddKhatmahPages = viewModel::addKhatmahPages,
+                    onResetKhatmahCycle = viewModel::resetKhatmahCycle,
+                    onSelectKhatmahGoalDays = viewModel::setKhatmahGoalDays,
+                    onToggleSunnahBit = viewModel::toggleSunnahBit,
+                    todayDateKey = todayKey,
+                    onSelectPerformanceProfile = viewModel::setPerformanceProfile,
+                    onCyclePerformanceProfile = viewModel::cyclePerformanceProfile,
+                    onPushRecentSearch = viewModel::pushRecentSearch,
                     onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
                 )
 
@@ -264,6 +294,32 @@ private fun NoorOsRoot(
                     onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
                 )
 
+                NoorRoute.FILE_MANAGER -> FileManagerScreen(
+                    safTreeUris = state.settings.safTreeUris,
+                    onAddSafTreeUri = viewModel::addSafTreeUri,
+                    onRemoveSafTreeUri = viewModel::removeSafTreeUri,
+                    onSendTextToMcp = { fileName, content ->
+                        viewModel.sendFileToMcp(fileName, content)
+                    },
+                    onBack = { viewModel.navigateTo(NoorRoute.HOME) },
+                    onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+                )
+
+                NoorRoute.MCP_CLIENT -> McpClientScreen(
+                    pendingSharedFile = pendingMcpFile,
+                    onClearPendingSharedFile = viewModel::clearPendingMcpFile,
+                    onBack = { viewModel.navigateTo(NoorRoute.HOME) },
+                    onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+                )
+
+                NoorRoute.EXTENSIONS_HUB -> ExtensionsHubScreen(
+                    enabledFeatureIds = state.settings.enabledFeatureIds,
+                    onToggleFeature = viewModel::toggleFeature,
+                    onSetEnabledFeatures = viewModel::setEnabledFeatures,
+                    onBack = { viewModel.navigateTo(NoorRoute.HOME) },
+                    onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+                )
+
                 NoorRoute.HIDDEN_VAULT -> HiddenVaultScreen(
                     state = state,
                     appsRepo = appsRepo,
@@ -283,6 +339,11 @@ private fun NoorOsRoot(
                     onSelectTab = viewModel::selectSettingsTab,
                     onSelectTheme = viewModel::setThemePack,
                     onSelectIconMode = viewModel::setIconRenderMode,
+                    onSelectIconShape = viewModel::setIconShapeStyle,
+                    onSelectPerformanceProfile = viewModel::setPerformanceProfile,
+                    onSetGridColumns = viewModel::setGridColumns,
+                    onSetShowAppLabels = viewModel::setShowAppLabels,
+                    onSetVaultAutoLockMinutes = viewModel::setVaultAutoLockMinutes,
                     onSet24Hour = viewModel::setUse24HourClock,
                     onSetShowSeconds = viewModel::setShowSeconds,
                     onSetHideUnused = viewModel::setHideUnusedApps,

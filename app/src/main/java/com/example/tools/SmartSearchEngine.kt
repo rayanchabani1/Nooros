@@ -4,6 +4,12 @@ import java.util.Locale
 import kotlin.math.abs
 
 enum class SlashCommandId {
+    FILES,
+    MCP,
+    EXTENSIONS_HUB,
+    PERF_PROFILE,
+    KHATMAH,
+    PASSWORD_GEN,
     WIFI,
     BLUETOOTH,
     DARK_MODE,
@@ -33,14 +39,20 @@ data class ConversionResult(
 )
 
 /**
- * Smart Search Engine for NoorOS v0.0.6:
- * - Instant Slash Commands (/wifi, /bt, /dark, /torch, /root, /qibla, /settings, /idle, /ram, /azan, /lock)
+ * Smart Search Engine for NoorOS v0.0.8:
+ * - Instant Slash Commands (/files, /mcp, /hub, /perf, /khatmah, /pass, /wifi, /bt, /dark, /torch, /root, /qibla, ...)
  * - Exact offline Unit Conversions (length, weight, temperature, data)
  * - Transparently labeled Reference Currency Conversions (clearly marked as local reference rates)
  */
 object SmartSearchEngine {
 
     val allCommands: List<SlashCommandItem> = listOf(
+        SlashCommandItem(SlashCommandId.FILES, "/files", "مدير الملفات المتطور", "تصفح المساحة المحلية وSAF وضغط ZIP"),
+        SlashCommandItem(SlashCommandId.MCP, "/mcp", "عميل ربط MCP (HTTPS)", "الاتصال بخوادم MCP وتشغيل الأدوات"),
+        SlashCommandItem(SlashCommandId.EXTENSIONS_HUB, "/hub", "مركز الإضافات (100 فكرة)", "تفعيل وإيقاف الإضافات حسب الحزم العشر"),
+        SlashCommandItem(SlashCommandId.PERF_PROFILE, "/perf", "تبديل ملف الأداء الذكي", "متوازن · توفير OLED · تركيز عميق"),
+        SlashCommandItem(SlashCommandId.KHATMAH, "/khatmah", "متتبع ختمة القرآن والسنن", "تقدم 604 صفحات والسنن اليومية"),
+        SlashCommandItem(SlashCommandId.PASSWORD_GEN, "/pass", "مولّد كلمة مرور قوية", "توليد كلمة مرور عشوائية آمنة ونسخها فوراً"),
         SlashCommandItem(SlashCommandId.WIFI, "/wifi", "إعدادات Wi-Fi", "فتح الشبكات اللاسلكية فوراً"),
         SlashCommandItem(SlashCommandId.BLUETOOTH, "/bt", "البلوتوث", "فتح الأجهزة المقترنة"),
         SlashCommandItem(SlashCommandId.DARK_MODE, "/dark", "الوضع الداكن", "تفعيل أو فتح إعدادات الوضع الداكن"),
@@ -59,10 +71,11 @@ object SmartSearchEngine {
         val q = rawQuery.trim().lowercase(Locale.US)
         if (!q.startsWith("/")) return emptyList()
         if (q == "/") return allCommands
+        val key = q.removePrefix("/")
         return allCommands.filter {
             it.trigger.startsWith(q) ||
-                it.trigger.contains(q.removePrefix("/")) ||
-                it.title.contains(q.removePrefix("/"))
+                it.trigger.contains(key) ||
+                it.title.contains(key)
         }
     }
 
@@ -132,7 +145,6 @@ object SmartSearchEngine {
         val to = m.groupValues[3].lowercase(Locale.US)
         if (from == to) return null
 
-        // Temperature
         if ((from == "c" || from == "f" || from == "k") && (to == "c" || to == "f" || to == "k")) {
             val c = when (from) {
                 "c" -> num
@@ -151,7 +163,6 @@ object SmartSearchEngine {
             )
         }
 
-        // Length
         val lFrom = lengthToMeters[from]
         val lTo = lengthToMeters[to]
         if (lFrom != null && lTo != null) {
@@ -163,7 +174,6 @@ object SmartSearchEngine {
             )
         }
 
-        // Weight
         val wFrom = weightToGrams[from]
         val wTo = weightToGrams[to]
         if (wFrom != null && wTo != null) {
@@ -175,7 +185,6 @@ object SmartSearchEngine {
             )
         }
 
-        // Data
         val dFrom = dataToBytes[from]
         val dTo = dataToBytes[to]
         if (dFrom != null && dTo != null) {
@@ -187,7 +196,6 @@ object SmartSearchEngine {
             )
         }
 
-        // Currency (honestly labeled reference rates)
         val cFrom = currencyPerUsd[from]
         val cTo = currencyPerUsd[to]
         if (cFrom != null && cTo != null) {

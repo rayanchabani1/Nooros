@@ -19,7 +19,9 @@ import com.example.data.local.SmartFolderEntity
 import com.example.data.prefs.AppSortMode
 import com.example.data.prefs.FocusOverrideMode
 import com.example.data.prefs.IconRenderMode
+import com.example.data.prefs.IconShapeStyle
 import com.example.data.prefs.NoorSettings
+import com.example.data.prefs.PerformanceProfile
 import com.example.launcher.AppCategory
 import com.example.launcher.AppShortcutItem
 import com.example.launcher.InstalledApp
@@ -65,6 +67,9 @@ enum class NoorRoute {
     SYSTEM_MONITOR,
     SYSTEM_SETTINGS_HUB,
     VISUAL_ROOT_ENGINE,
+    FILE_MANAGER,
+    MCP_CLIENT,
+    EXTENSIONS_HUB,
     HIDDEN_VAULT,
     SETTINGS,
     IDLE_DHIKR
@@ -195,7 +200,11 @@ class NoorViewModel(
     private val _focusTimerRunning = MutableStateFlow(false)
     val focusTimerRunning: StateFlow<Boolean> = _focusTimerRunning
 
+    private val _pendingMcpFile = MutableStateFlow<Pair<String, String>?>(null)
+    val pendingMcpFile: StateFlow<Pair<String, String>?> = _pendingMcpFile
+
     private var focusTimerAutoEnabledFocus = false
+    private var vaultLastUnlockedMs: Long = 0L
 
     private var lastTriggeredPrayerKey: String? = null
     private var lastComputedDateKey: String? = null
@@ -271,7 +280,8 @@ class NoorViewModel(
         val isFocusActive = when (settings.focusOverride) {
             FocusOverrideMode.FORCE_ON -> true
             FocusOverrideMode.FORCE_OFF -> false
-            FocusOverrideMode.AUTO -> nextPrayer?.isFocusWindowAuto == true
+            FocusOverrideMode.AUTO -> settings.performanceProfile.autoFocusHide ||
+                nextPrayer?.isFocusWindowAuto == true
         }
 
         val usageMap = usageList.associateBy { it.packageName }
@@ -602,7 +612,11 @@ class NoorViewModel(
 
     fun requestOpenHiddenVault() {
         registerInteraction()
-        if (uiState.value.settings.hasAppLockConfigured) {
+        val settings = uiState.value.settings
+        val autoLockMs = settings.vaultAutoLockMinutes * 60_000L
+        val unlockedStillValid = vaultLastUnlockedMs > 0L &&
+            (autoLockMs == 0L || System.currentTimeMillis() - vaultLastUnlockedMs < autoLockMs)
+        if (settings.hasAppLockConfigured && !unlockedStillValid) {
             _pinError.value = null
             _pendingUnlock.value = PendingUnlockAction.OpenHiddenVault
         } else {
@@ -637,7 +651,10 @@ class NoorViewModel(
         _pinError.value = null
         when (action) {
             is PendingUnlockAction.LaunchApp -> performLaunchApp(action.app)
-            is PendingUnlockAction.OpenHiddenVault -> _route.value = NoorRoute.HIDDEN_VAULT
+            is PendingUnlockAction.OpenHiddenVault -> {
+                vaultLastUnlockedMs = System.currentTimeMillis()
+                _route.value = NoorRoute.HIDDEN_VAULT
+            }
             is PendingUnlockAction.ToggleAppLock -> {
                 viewModelScope.launch {
                     repository.setAppLocked(action.app.packageName, action.newLocked)
@@ -1179,6 +1196,104 @@ class NoorViewModel(
     }
 
     fun todayDateKey(): String = repository.todayDateKey()
+
+    // ── v0.0.8 Extensions, Performance Profiles, Khatmah, Sunnah, SAF & MCP Bridge ──
+
+    fun sendFileToMcp(fileName: String, content: String) {
+        registerInteraction()
+        _pendingMcpFile.value = fileName to content
+        _route.value = NoorRoute.MCP_CLIENT
+    }
+
+    fun clearPendingMcpFile() {
+        _pendingMcpFile.value = null
+    }
+
+    fun setPerformanceProfile(profile: PerformanceProfile) {
+        registerInteraction()
+        viewModelScope.launch {
+            repository.prefs.setPerformanceProfile(profile)
+            _toastMessage.tryEmit("تم تفعيل ملف الأداء: ${profile.arabicName}")
+        }
+    }
+
+    fun cyclePerformanceProfile() {
+        val entries = PerformanceProfile.entries
+        val currentIdx = entries.indexOf(uiState.value.settings.performanceProfile).coerceAtLeast(0)
+        setPerformanceProfile(entries[(currentIdx + 1) % entries.size])
+    }
+
+    fun setIconShapeStyle(style: IconShapeStyle) {
+        registerInteraction()
+        viewModelScope.launch { repository.prefs.setIconShapeStyle(style) }
+    }
+
+    fun setShowAppLabels(show: Boolean) {
+        registerInteraction()
+        viewModelScope.launch { repository.prefs.setShowAppLabels(show) }
+    }
+
+    fun setGridColumns(cols: Int) {
+        registerInteraction()
+        viewModelScope.launch { repository.prefs.setGridColumns(cols) }
+    }
+
+    fun setVaultAutoLockMinutes(minutes: Int) {
+        registerInteraction()
+        viewModelScope.launch { repository.prefs.setVaultAutoLockMinutes(minutes) }
+    }
+
+    fun toggleFeature(featureId: String, enabled: Boolean) {
+        registerInteraction()
+        viewModelScope.launch { repository.prefs.toggleFeature(featureId, enabled) }
+    }
+
+    fun setEnabledFeatures(ids: Set<String>) {
+        registerInteraction()
+        viewModelScope.launch { repository.prefs.setEnabledFeatures(ids) }
+    }
+
+    fun addKhatmahPages(delta: Int) {
+        registerInteraction()
+        viewModelScope.launch {
+            val before = uiState.value.settings.khatmahPagesRead
+            repository.prefs.addKhatmahPages(delta)
+            if (before < 604 && before + delta >= 604) {
+                _toastMessage.tryEmit("مبارك! أتممت ختمة القرآن الكريم")
+            }
+        }
+    }
+
+    fun resetKhatmahCycle() {
+        registerInteraction()
+        viewModelScope.launch {
+            repository.prefs.resetKhatmahCycle()
+            _toastMessage.tryEmit("بدأت ختمة جديدة، تقبّل الله")
+        }
+    }
+
+    fun setKhatmahGoalDays(days: Int) {
+        registerInteraction()
+        viewModelScope.launch { repository.prefs.setKhatmahGoalDays(days) }
+    }
+
+    fun toggleSunnahBit(bitIndex: Int) {
+        registerInteraction()
+        val key = todayDateKey()
+        viewModelScope.launch { repository.prefs.toggleSunnahBit(key, bitIndex) }
+    }
+
+    fun pushRecentSearch(item: String) {
+        viewModelScope.launch { repository.prefs.pushRecentSearch(item) }
+    }
+
+    fun addSafTreeUri(uriString: String) {
+        viewModelScope.launch { repository.prefs.addSafTreeUri(uriString) }
+    }
+
+    fun removeSafTreeUri(uriString: String) {
+        viewModelScope.launch { repository.prefs.removeSafTreeUri(uriString) }
+    }
 
     fun computeLast7DaysLogs(logs: List<PrayerLogEntity>): List<Pair<String, Int>> {
         val byKey = logs.associateBy { it.dateKey }

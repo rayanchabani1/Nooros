@@ -85,6 +85,8 @@ import com.example.R
 import com.example.data.local.DhikrCategory
 import com.example.data.prefs.FocusOverrideMode
 import com.example.data.prefs.IconRenderMode
+import com.example.data.prefs.IconShapeStyle
+import com.example.data.prefs.PerformanceProfile
 import com.example.launcher.InstalledAppsRepository
 import com.example.prayer.CalculationMethod
 import com.example.prayer.CityPreset
@@ -105,6 +107,11 @@ fun SettingsScreen(
     onSelectTab: (SettingsTab) -> Unit,
     onSelectTheme: (NoorThemePack) -> Unit,
     onSelectIconMode: (IconRenderMode) -> Unit,
+    onSelectIconShape: (IconShapeStyle) -> Unit,
+    onSelectPerformanceProfile: (PerformanceProfile) -> Unit,
+    onSetGridColumns: (Int) -> Unit,
+    onSetShowAppLabels: (Boolean) -> Unit,
+    onSetVaultAutoLockMinutes: (Int) -> Unit,
     onSet24Hour: (Boolean) -> Unit,
     onSetShowSeconds: (Boolean) -> Unit,
     onSetHideUnused: (Boolean) -> Unit,
@@ -343,6 +350,62 @@ fun SettingsScreen(
                                         checked = state.settings.hideUnusedApps,
                                         onCheckedChange = onSetHideUnused
                                     )
+                                    SettingsSwitchRow(
+                                        title = "إظهار أسماء التطبيقات",
+                                        subtitle = "إخفاء التسميات يمنحك شاشة OLED أكثر هدوءاً",
+                                        checked = state.settings.showAppLabels,
+                                        onCheckedChange = onSetShowAppLabels
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            OledCard(modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("ملف الأداء الذكي", style = MaterialTheme.typography.titleSmall)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        PerformanceProfile.entries.forEach { profile ->
+                                            StatusPill(
+                                                label = profile.arabicName,
+                                                active = state.settings.performanceProfile == profile,
+                                                onClick = { onSelectPerformanceProfile(profile) }
+                                            )
+                                        }
+                                    }
+                                    Text("شكل الأيقونات", style = MaterialTheme.typography.titleSmall)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        IconShapeStyle.entries.forEach { style ->
+                                            StatusPill(
+                                                label = style.arabicLabel,
+                                                active = state.settings.iconShapeStyle == style,
+                                                onClick = { onSelectIconShape(style) }
+                                            )
+                                        }
+                                    }
+                                    Text("أعمدة شبكة التطبيقات", style = MaterialTheme.typography.titleSmall)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        listOf(4, 5).forEach { cols ->
+                                            StatusPill(
+                                                label = "$cols أعمدة",
+                                                active = state.settings.gridColumns == cols,
+                                                onClick = { onSetGridColumns(cols) }
+                                            )
+                                        }
+                                    }
+                                    Text("القفل التلقائي للخزينة", style = MaterialTheme.typography.titleSmall)
+                                    Row(
+                                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        listOf(0 to "فوري", 2 to "دقيقتان", 5 to "5 د", 15 to "15 د").forEach { (mins, label) ->
+                                            StatusPill(
+                                                label = label,
+                                                active = state.settings.vaultAutoLockMinutes == mins,
+                                                onClick = { onSetVaultAutoLockMinutes(mins) }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -805,7 +868,7 @@ fun SettingsScreen(
                                         "حالة اللانشر الافتراضي",
                                         if (health?.isDefaultLauncher == true) "مفعّل كرئيسية" else "تطبيق عادي حالياً"
                                     )
-                                    HealthMetricRow("الإصدار", "0.0.6")
+                                    HealthMetricRow("الإصدار", "0.0.8")
                                 }
                             }
                         }

@@ -64,11 +64,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.data.prefs.IconRenderMode
+import com.example.data.prefs.IconShapeStyle
 import com.example.launcher.AppCategory
 import com.example.launcher.InstalledApp
 import com.example.launcher.InstalledAppsRepository
 import com.example.prayer.TimePhase
 import com.example.ui.SmartFolderUi
+import com.example.ui.theme.LocalNoorVisualConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
@@ -140,32 +142,52 @@ fun OledCard(
     content: @Composable () -> Unit
 ) {
     val primary = MaterialTheme.colorScheme.primary
+    val visual = LocalNoorVisualConfig.current
+    val glowFactor = (if (visual.softGlassEnabled) visual.glowIntensity else 0.15f) *
+        (if (visual.nightDimOverlay) 0.55f else 1.0f)
+    val duration = if (visual.animationsEnabled) 220 else 0
+
+    val topTarget = if (highlighted) {
+        primary.copy(alpha = (0.28f + 0.42f * glowFactor).coerceIn(0.15f, 0.78f))
+    } else if (visual.softGlassEnabled) {
+        Color.White.copy(alpha = (0.08f + 0.14f * glowFactor).coerceIn(0.06f, 0.24f))
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
+    val bottomTarget = if (highlighted) {
+        primary.copy(alpha = (0.08f + 0.16f * glowFactor).coerceIn(0.04f, 0.28f))
+    } else {
+        Color.White.copy(alpha = 0.03f * glowFactor.coerceAtLeast(0.4f))
+    }
     val topHighlight by animateColorAsState(
-        targetValue = if (highlighted) primary.copy(alpha = 0.62f)
-        else Color.White.copy(alpha = 0.16f),
-        animationSpec = tween(220),
+        targetValue = topTarget,
+        animationSpec = tween(duration),
         label = "oled_glass_top"
     )
     val bottomEdge by animateColorAsState(
-        targetValue = if (highlighted) primary.copy(alpha = 0.16f)
-        else Color.White.copy(alpha = 0.03f),
-        animationSpec = tween(220),
+        targetValue = bottomTarget,
+        animationSpec = tween(duration),
         label = "oled_glass_bottom"
     )
     val bgColor = if (highlighted) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.34f)
+        MaterialTheme.colorScheme.primaryContainer.copy(
+            alpha = if (visual.softGlassEnabled) 0.30f + 0.08f * glowFactor else 0.24f
+        )
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.88f)
+        MaterialTheme.colorScheme.surfaceContainerLow.copy(
+            alpha = if (visual.softGlassEnabled) 0.84f else 0.96f
+        )
     }
     val glassBorder = Brush.linearGradient(
         colors = listOf(topHighlight, bottomEdge)
     )
+    val shape = RoundedCornerShape(22.dp)
 
     Surface(
-        modifier = if (onClick != null) modifier.clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick) else modifier,
-        shape = RoundedCornerShape(22.dp),
+        modifier = if (onClick != null) modifier.clip(shape).clickable(onClick = onClick) else modifier,
+        shape = shape,
         color = bgColor,
-        border = BorderStroke(1.dp, glassBorder),
+        border = BorderStroke(if (highlighted && visual.softGlassEnabled) 1.2.dp else 1.dp, glassBorder),
         content = content
     )
 }
@@ -204,6 +226,7 @@ fun LightweightAppBadge(
     appsRepo: InstalledAppsRepository,
     size: Dp = 52.dp,
     showLockBadge: Boolean = true,
+    shapeStyle: IconShapeStyle = IconShapeStyle.CIRCLE,
     modifier: Modifier = Modifier
 ) {
     val cachedBitmap: Bitmap? by produceState(initialValue = null, app.packageName, iconMode) {
@@ -214,11 +237,16 @@ fun LightweightAppBadge(
         }
     }
 
-    val ringColor = if (app.isPinnedDock) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-    } else {
-        Color.White.copy(alpha = 0.14f)
+    val shape = when (shapeStyle) {
+        IconShapeStyle.SQUIRCLE -> RoundedCornerShape(size * 0.30f)
+        IconShapeStyle.CIRCLE, IconShapeStyle.RING_GLOW -> CircleShape
     }
+    val ringColor = when {
+        shapeStyle == IconShapeStyle.RING_GLOW -> MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+        app.isPinnedDock -> MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+        else -> Color.White.copy(alpha = 0.14f)
+    }
+    val borderWidth = if (shapeStyle == IconShapeStyle.RING_GLOW) 1.5.dp else 1.dp
 
     Box(modifier = modifier.size(size)) {
         if (iconMode == IconRenderMode.CACHED_SYSTEM && cachedBitmap != null) {
@@ -229,22 +257,22 @@ fun LightweightAppBadge(
                 filterQuality = FilterQuality.High,
                 modifier = Modifier
                     .size(size)
-                    .clip(CircleShape)
-                    .border(1.dp, ringColor, CircleShape)
+                    .clip(shape)
+                    .border(borderWidth, ringColor, shape)
             )
         } else {
             Box(
                 modifier = Modifier
                     .size(size)
-                    .clip(CircleShape)
+                    .clip(shape)
                     .background(
                         if (app.isPinnedDock) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                         else MaterialTheme.colorScheme.surfaceContainer
                     )
                     .border(
-                        width = 1.dp,
+                        width = borderWidth,
                         color = ringColor,
-                        shape = CircleShape
+                        shape = shape
                     ),
                 contentAlignment = Alignment.Center
             ) {

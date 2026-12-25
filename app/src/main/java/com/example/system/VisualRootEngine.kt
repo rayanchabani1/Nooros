@@ -344,6 +344,8 @@ object VisualRootEngine {
             NoorThemePack.OLED_GOLD -> "d4af6a"
             NoorThemePack.NIGHT_EMERALD -> "34d399"
             NoorThemePack.HIGH_CONTRAST_MONO -> "e5e7eb"
+            NoorThemePack.MIDNIGHT_SAPPHIRE -> "60a5fa"
+            NoorThemePack.WARM_AMBER -> "f59e0b"
         }
         val prevJson = RootBridgeManager.executeLoggedCommand("settings get secure theme_customization_overlay_packages")
         if (prevJson.success && prevJson.stdout.isNotBlank() && prevJson.stdout != "null") {
@@ -362,6 +364,8 @@ object VisualRootEngine {
             NoorThemePack.OLED_GOLD -> listOf("gold", "amber", "sand", "black", "oled", "dark")
             NoorThemePack.NIGHT_EMERALD -> listOf("emerald", "green", "teal", "black", "oled", "dark")
             NoorThemePack.HIGH_CONTRAST_MONO -> listOf("mono", "gray", "grey", "black", "oled", "dark")
+            NoorThemePack.MIDNIGHT_SAPPHIRE -> listOf("blue", "sapphire", "navy", "cyan", "black", "oled", "dark")
+            NoorThemePack.WARM_AMBER -> listOf("amber", "orange", "gold", "warm", "black", "oled", "dark")
         }
         val candidates = availableOverlays.filter { item ->
             item.state == OverlayState.DISABLED &&

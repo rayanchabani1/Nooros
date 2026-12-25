@@ -7,6 +7,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -39,6 +40,20 @@ enum class NoorThemePack(
         subtitle = "أقصى وضوح وأقل استهلاك للطاقة",
         swatchPrimary = MonoPrimary,
         swatchContainer = MonoPrimaryContainer
+    ),
+    MIDNIGHT_SAPPHIRE(
+        id = "midnight_sapphire",
+        arabicName = "ياقوتي ليلي",
+        subtitle = "أزرق سماوي هادئ مع توهج زجاجي",
+        swatchPrimary = SapphirePrimary,
+        swatchContainer = SapphirePrimaryContainer
+    ),
+    WARM_AMBER(
+        id = "warm_amber",
+        arabicName = "عنبري دافئ",
+        subtitle = "دفء مسائي مريح للعين على OLED",
+        swatchPrimary = AmberPrimary,
+        swatchContainer = AmberPrimaryContainer
     );
 
     companion object {
@@ -46,6 +61,19 @@ enum class NoorThemePack(
             entries.firstOrNull { it.id == id } ?: OLED_GOLD
     }
 }
+
+/**
+ * Runtime visual intensity configuration driven by the active PerformanceProfile
+ * and Soft Glass Glow feature toggles.
+ */
+data class NoorVisualConfig(
+    val softGlassEnabled: Boolean = true,
+    val glowIntensity: Float = 1.0f,       // 0.0f..1.0f
+    val animationsEnabled: Boolean = true,
+    val nightDimOverlay: Boolean = false
+)
+
+val LocalNoorVisualConfig = staticCompositionLocalOf { NoorVisualConfig() }
 
 private val OledGoldColorScheme = darkColorScheme(
     primary = GoldPrimary,
@@ -131,6 +159,62 @@ private val HighContrastMonoColorScheme = darkColorScheme(
     onError = OledBlack
 )
 
+private val MidnightSapphireColorScheme = darkColorScheme(
+    primary = SapphirePrimary,
+    onPrimary = SapphireOnPrimary,
+    primaryContainer = SapphirePrimaryContainer,
+    onPrimaryContainer = SapphireOnPrimaryContainer,
+    secondary = SapphireSecondary,
+    onSecondary = OledBlack,
+    secondaryContainer = SapphireSurfaceHigh,
+    onSecondaryContainer = SapphireOnSurface,
+    tertiary = SapphireTertiary,
+    onTertiary = OledBlack,
+    background = SapphireBackground,
+    onBackground = SapphireOnSurface,
+    surface = SapphireSurface,
+    onSurface = SapphireOnSurface,
+    surfaceVariant = SapphireSurfaceMid,
+    onSurfaceVariant = SapphireOnSurfaceVariant,
+    surfaceContainerLowest = OledBlack,
+    surfaceContainerLow = SapphireSurfaceLow,
+    surfaceContainer = SapphireSurfaceMid,
+    surfaceContainerHigh = SapphireSurfaceHigh,
+    surfaceContainerHighest = Color(0xFF1E304A),
+    outline = SapphireOutline,
+    outlineVariant = SapphireOutlineVariant,
+    error = SapphireError,
+    onError = OledBlack
+)
+
+private val WarmAmberColorScheme = darkColorScheme(
+    primary = AmberPrimary,
+    onPrimary = AmberOnPrimary,
+    primaryContainer = AmberPrimaryContainer,
+    onPrimaryContainer = AmberOnPrimaryContainer,
+    secondary = AmberSecondary,
+    onSecondary = OledBlack,
+    secondaryContainer = AmberSurfaceHigh,
+    onSecondaryContainer = AmberOnSurface,
+    tertiary = AmberTertiary,
+    onTertiary = OledBlack,
+    background = AmberBackground,
+    onBackground = AmberOnSurface,
+    surface = AmberSurface,
+    onSurface = AmberOnSurface,
+    surfaceVariant = AmberSurfaceMid,
+    onSurfaceVariant = AmberOnSurfaceVariant,
+    surfaceContainerLowest = OledBlack,
+    surfaceContainerLow = AmberSurfaceLow,
+    surfaceContainer = AmberSurfaceMid,
+    surfaceContainerHigh = AmberSurfaceHigh,
+    surfaceContainerHighest = Color(0xFF362411),
+    outline = AmberOutline,
+    outlineVariant = AmberOutlineVariant,
+    error = AmberError,
+    onError = OledBlack
+)
+
 val NoorShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
@@ -143,14 +227,20 @@ fun colorSchemeFor(pack: NoorThemePack): ColorScheme = when (pack) {
     NoorThemePack.OLED_GOLD -> OledGoldColorScheme
     NoorThemePack.NIGHT_EMERALD -> NightEmeraldColorScheme
     NoorThemePack.HIGH_CONTRAST_MONO -> HighContrastMonoColorScheme
+    NoorThemePack.MIDNIGHT_SAPPHIRE -> MidnightSapphireColorScheme
+    NoorThemePack.WARM_AMBER -> WarmAmberColorScheme
 }
 
 @Composable
 fun MyApplicationTheme(
     themePack: NoorThemePack = NoorThemePack.OLED_GOLD,
+    visualConfig: NoorVisualConfig = NoorVisualConfig(),
     content: @Composable () -> Unit
 ) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(
+        LocalLayoutDirection provides LayoutDirection.Rtl,
+        LocalNoorVisualConfig provides visualConfig
+    ) {
         MaterialTheme(
             colorScheme = colorSchemeFor(themePack),
             typography = NoorTypography,

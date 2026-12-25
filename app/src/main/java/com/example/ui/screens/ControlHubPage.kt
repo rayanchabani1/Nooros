@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.BluetoothDisabled
 import androidx.compose.material.icons.outlined.Brightness6
@@ -31,6 +32,8 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FlashlightOff
 import androidx.compose.material.icons.outlined.FlashlightOn
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Lock
@@ -39,6 +42,7 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.Wifi
@@ -71,8 +75,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.QuickNoteEntity
+import com.example.data.prefs.PerformanceProfile
 import com.example.system.NetworkKind
 import com.example.system.SystemControlsHelper
+import com.example.tools.FeatureCatalog
 import com.example.ui.NoorRoute
 import com.example.ui.NoorUiState
 import com.example.ui.components.ChangelogV006Dialog
@@ -89,6 +95,7 @@ fun ControlHubPage(
     quickNotes: List<QuickNoteEntity>,
     onSaveNote: (String, Int) -> Unit,
     onDeleteNote: (Int) -> Unit,
+    onSelectPerformanceProfile: (PerformanceProfile) -> Unit,
     onNavigate: (NoorRoute) -> Unit,
     onPreviewAzan: () -> Unit,
     onNotify: (String) -> Unit,
@@ -148,11 +155,190 @@ fun ControlHubPage(
                         .testTag("open_changelog_badge")
                 ) {
                     Text(
-                        text = "v0.0.6",
+                        text = "v0.0.8",
                         style = MaterialTheme.typography.labelMedium,
                         color = primary,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
+                }
+            }
+        }
+
+        // v0.0.8 Smart Performance Profile Selector (Balanced / OLED Saver / Deep Focus)
+        item {
+            OledCard(
+                highlighted = state.settings.performanceProfile != PerformanceProfile.BALANCED,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("control_perf_profile_card")
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Speed, contentDescription = null, tint = primary, modifier = Modifier.size(19.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("ملف الأداء الذكي", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = state.settings.performanceProfile.subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        PerformanceProfile.entries.forEach { profile ->
+                            StatusPill(
+                                label = profile.arabicName,
+                                active = state.settings.performanceProfile == profile,
+                                onClick = { onSelectPerformanceProfile(profile) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("perf_profile_${profile.id}")
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // v0.0.8 Featured Tools: File Manager + HTTPS MCP Client + 100-Idea Extensions Hub
+        item {
+            OledCard(
+                highlighted = true,
+                onClick = { onNavigate(NoorRoute.FILE_MANAGER) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("open_file_manager_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = primary.copy(alpha = 0.2f),
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.FolderOpen,
+                            contentDescription = "مدير الملفات المتطور",
+                            tint = primary,
+                            modifier = Modifier.padding(11.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "مدير الملفات المتطور",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "مساحة خاصة آمنة • مجلدات الجهاز عبر SAF • ضغط ZIP • معاينة وإرسال إلى MCP",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = primary)
+                }
+            }
+        }
+
+        item {
+            OledCard(
+                highlighted = true,
+                onClick = { onNavigate(NoorRoute.MCP_CLIENT) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("open_mcp_client_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = primary.copy(alpha = 0.2f),
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Hub,
+                            contentDescription = "عميل ربط MCP (HTTPS)",
+                            tint = primary,
+                            modifier = Modifier.padding(11.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "عميل ربط MCP (HTTPS)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "اتصال مشفر HTTPS فقط • تشغيل الأدوات والموارد • سجل تشخيص مع إخفاء التوكنات",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = primary)
+                }
+            }
+        }
+
+        item {
+            val activeFeatures = remember(state.settings.enabledFeatureIds) {
+                FeatureCatalog.allFeatures.count { it.id in state.settings.enabledFeatureIds }
+            }
+            OledCard(
+                highlighted = true,
+                onClick = { onNavigate(NoorRoute.EXTENSIONS_HUB) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("open_extensions_hub_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = primary.copy(alpha = 0.2f),
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = "مركز الإضافات",
+                            tint = primary,
+                            modifier = Modifier.padding(11.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "مركز الإضافات (100 فكرة)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "المفعّل حالياً: $activeFeatures / 100 · فعّل أو عطّل أي ميزة فوراً",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = primary)
                 }
             }
         }
@@ -596,7 +782,7 @@ fun ControlHubPage(
             }
         }
 
-        // 4. About NoorOS v0.0.6 Glass Card + Interactive 20-Ideas Changelog
+        // 4. About NoorOS v0.0.8 Glass Card + Interactive Changelog
         item {
             OledCard(
                 highlighted = true,
@@ -615,19 +801,19 @@ fun ControlHubPage(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "NoorOS Launcher · v0.0.6",
+                            text = "NoorOS Launcher · v0.0.8",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "20 فكرة ذكية وعصرية · شريط زجاجي عائم · قبلة حقيقية · /commands · محول وحدات · تأكيد أنيق للنظام",
+                            text = "مدير ملفات متطور · MCP HTTPS · مركز 100 فكرة · زجاج ناعم · ختمة القرآن والسنن · ملفات أداء ذكية",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "اضغط لعرض الـ 20 فكرة الجديدة",
+                            text = "اضغط لعرض تفاصيل التحديث 0.0.8",
                             style = MaterialTheme.typography.labelSmall,
                             color = primary,
                             fontWeight = FontWeight.Bold

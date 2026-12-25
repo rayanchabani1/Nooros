@@ -79,8 +79,10 @@ import com.example.prayer.PrayerName
 import com.example.radio.RadioPlaybackStatus
 import com.example.system.SystemControlsHelper
 import com.example.tools.DailyWisdomProvider
+import com.example.tools.FeatureCatalog
 import com.example.tools.HijriOccasionsCalculator
 import com.example.ui.NoorUiState
+import com.example.ui.components.KhatmahSunnahCard
 import com.example.ui.components.OledCard
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.JetBrainsMono
@@ -116,6 +118,11 @@ fun WorshipPage(
     onStopFocusTimer: () -> Unit,
     onTogglePrayer: (PrayerName) -> Unit,
     onTasbihTap: () -> Unit,
+    onAddKhatmahPages: (Int) -> Unit,
+    onResetKhatmahCycle: () -> Unit,
+    onSelectKhatmahGoalDays: (Int) -> Unit,
+    onToggleSunnahBit: (Int) -> Unit,
+    todayDateKey: String,
     onEnterIdle: () -> Unit,
     onToggleRadio: () -> Unit,
     onOpenQibla: () -> Unit,
@@ -234,6 +241,29 @@ fun WorshipPage(
                         )
                     }
                 }
+            }
+        }
+
+        // 0.3 Quran Khatmah (604p) & Daily Rawatib Sunnah Tracker (v0.0.8)
+        val showKhatmah = state.settings.isFeatureEnabled(FeatureCatalog.KHATMAH_TRACKER)
+        val showSunnah = state.settings.isFeatureEnabled(FeatureCatalog.SUNNAH_TRACKER)
+        if (showKhatmah || showSunnah) {
+            item {
+                val sunnahTodayMask = if (state.settings.sunnahDateKey == todayDateKey) {
+                    state.settings.sunnahMask
+                } else 0
+                KhatmahSunnahCard(
+                    showKhatmah = showKhatmah,
+                    showSunnah = showSunnah,
+                    pagesRead = state.settings.khatmahPagesRead,
+                    goalDays = state.settings.khatmahGoalDays,
+                    completedCount = state.settings.khatmahCompletedCount,
+                    sunnahMaskToday = sunnahTodayMask,
+                    onAddPages = onAddKhatmahPages,
+                    onResetCycle = onResetKhatmahCycle,
+                    onSelectGoalDays = onSelectKhatmahGoalDays,
+                    onToggleSunnahBit = onToggleSunnahBit
+                )
             }
         }
 

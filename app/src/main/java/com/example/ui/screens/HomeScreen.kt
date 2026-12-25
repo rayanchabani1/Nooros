@@ -120,6 +120,8 @@ import com.example.data.local.PrayerLogEntity
 import com.example.data.local.QuickNoteEntity
 import com.example.data.prefs.AppSortMode
 import com.example.data.prefs.IconRenderMode
+import com.example.data.prefs.IconShapeStyle
+import com.example.data.prefs.PerformanceProfile
 import com.example.launcher.InstalledApp
 import com.example.launcher.InstalledAppsRepository
 import com.example.prayer.PrayerCities
@@ -133,6 +135,8 @@ import com.example.system.NetworkKind
 import com.example.system.RootBridgeManager
 import com.example.system.SystemControlsHelper
 import com.example.system.SystemTelemetryProvider
+import com.example.tools.FeatureCatalog
+import com.example.tools.SecurityUtils
 import com.example.tools.SlashCommandId
 import com.example.tools.SmartSearchEngine
 import com.example.ui.NoorRoute
@@ -182,6 +186,14 @@ fun HomeScreen(
     onPreviewAzan: () -> Unit,
     onTogglePrayer: (PrayerName) -> Unit,
     onTasbihTap: () -> Unit,
+    onAddKhatmahPages: (Int) -> Unit,
+    onResetKhatmahCycle: () -> Unit,
+    onSelectKhatmahGoalDays: (Int) -> Unit,
+    onToggleSunnahBit: (Int) -> Unit,
+    todayDateKey: String,
+    onSelectPerformanceProfile: (PerformanceProfile) -> Unit,
+    onCyclePerformanceProfile: () -> Unit,
+    onPushRecentSearch: (String) -> Unit,
     onNotify: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -240,6 +252,9 @@ fun HomeScreen(
                         onToggleRadio = onToggleRadio,
                         onPreviewAzan = onPreviewAzan,
                         onOpenQibla = { showQiblaSheet = true },
+                        onCyclePerformanceProfile = onCyclePerformanceProfile,
+                        onPushRecentSearch = onPushRecentSearch,
+                        onOpenWorshipPage = { scope.launch { pagerState.animateScrollToPage(1) } },
                         onNotify = onNotify
                     )
                     1 -> WorshipPage(
@@ -254,6 +269,11 @@ fun HomeScreen(
                         onStopFocusTimer = onStopFocusTimer,
                         onTogglePrayer = onTogglePrayer,
                         onTasbihTap = onTasbihTap,
+                        onAddKhatmahPages = onAddKhatmahPages,
+                        onResetKhatmahCycle = onResetKhatmahCycle,
+                        onSelectKhatmahGoalDays = onSelectKhatmahGoalDays,
+                        onToggleSunnahBit = onToggleSunnahBit,
+                        todayDateKey = todayDateKey,
                         onEnterIdle = { onNavigate(NoorRoute.IDLE_DHIKR) },
                         onToggleRadio = onToggleRadio,
                         onOpenQibla = { showQiblaSheet = true },
@@ -264,6 +284,7 @@ fun HomeScreen(
                         quickNotes = quickNotes,
                         onSaveNote = onSaveNote,
                         onDeleteNote = onDeleteNote,
+                        onSelectPerformanceProfile = onSelectPerformanceProfile,
                         onNavigate = onNavigate,
                         onPreviewAzan = onPreviewAzan,
                         onNotify = onNotify
@@ -271,7 +292,7 @@ fun HomeScreen(
                 }
             }
 
-            // ── FLOATING ANIMATED GLASS DOCK (v0.0.6) ──
+            // ── FLOATING ANIMATED GLASS DOCK (v0.0.8) ──
             FloatingGlassDock(
                 currentPage = pagerState.currentPage,
                 onSelectPage = { idx -> scope.launch { pagerState.animateScrollToPage(idx) } },
@@ -331,6 +352,9 @@ private fun AllAppsHomePage(
     onToggleRadio: () -> Unit,
     onPreviewAzan: () -> Unit,
     onOpenQibla: () -> Unit,
+    onCyclePerformanceProfile: () -> Unit,
+    onPushRecentSearch: (String) -> Unit,
+    onOpenWorshipPage: () -> Unit,
     onNotify: (String) -> Unit
 ) {
     var expandSchedule by remember { mutableStateOf(false) }
@@ -394,9 +418,21 @@ private fun AllAppsHomePage(
     }
 
     fun executeSlashCommand(id: SlashCommandId) {
+        val raw = state.searchQuery.trim()
+        if (raw.isNotEmpty()) onPushRecentSearch(raw)
         onSearchChange("")
         keyboard?.hide()
         when (id) {
+            SlashCommandId.FILES -> onNavigate(NoorRoute.FILE_MANAGER)
+            SlashCommandId.MCP -> onNavigate(NoorRoute.MCP_CLIENT)
+            SlashCommandId.EXTENSIONS_HUB -> onNavigate(NoorRoute.EXTENSIONS_HUB)
+            SlashCommandId.PERF_PROFILE -> onCyclePerformanceProfile()
+            SlashCommandId.KHATMAH -> onOpenWorshipPage()
+            SlashCommandId.PASSWORD_GEN -> {
+                val pwd = SecurityUtils.generatePassword(16)
+                clipboard.setText(AnnotatedString(pwd))
+                onNotify("تم توليد كلمة مرور قوية ونسخها للحافظة")
+            }
             SlashCommandId.WIFI -> SystemControlsHelper.openWifiSettings(context)
             SlashCommandId.BLUETOOTH -> SystemControlsHelper.openBluetoothSettings(context)
             SlashCommandId.DARK_MODE -> {
@@ -431,21 +467,28 @@ private fun AllAppsHomePage(
         }
     }
 
+    val showAmbientHalo = state.settings.isFeatureEnabled(FeatureCatalog.AMBIENT_HALO) &&
+        state.settings.performanceProfile.animationsEnabled
+    val showSecondsEffective = state.settings.showSeconds &&
+        !state.settings.performanceProfile.forceHideSeconds
+
     Box(modifier = Modifier.fillMaxSize()) {
         // Subtle Ambient Prayer-Phase Halo Gradient at top
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(170.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            primary.copy(alpha = haloAlpha),
-                            Color.Transparent
+        if (showAmbientHalo) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(170.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                primary.copy(alpha = haloAlpha),
+                                Color.Transparent
+                            )
                         )
                     )
-                )
-        )
+            )
+        }
 
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
@@ -453,7 +496,7 @@ private fun AllAppsHomePage(
             modifier = Modifier.fillMaxSize()
         ) {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(5),
+                columns = GridCells.Fixed(state.settings.gridColumns.coerceIn(4, 5)),
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("home_all_apps_grid"),
@@ -461,7 +504,7 @@ private fun AllAppsHomePage(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 1. Smoked Glass Header (Double-tap -> Idle Dhikr, Swipe-down -> Search & Keyboard)
+                // 1. Smoked Glass Header (Double-tap -> Idle Dhikr, Long-press -> Extensions Hub, Swipe-down -> Search & Keyboard)
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     OledCard(
                         modifier = Modifier
@@ -481,6 +524,12 @@ private fun AllAppsHomePage(
                                 onDoubleClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onNavigate(NoorRoute.IDLE_DHIKR)
+                                },
+                                onLongClick = {
+                                    if (state.settings.isFeatureEnabled(FeatureCatalog.LONG_PRESS_CLOCK_HUB)) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onNavigate(NoorRoute.EXTENSIONS_HUB)
+                                    }
                                 }
                             )
                             .testTag("home_top_status_card")
@@ -517,7 +566,7 @@ private fun AllAppsHomePage(
                                                 ),
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
-                                            if (state.settings.showSeconds) {
+                                            if (showSecondsEffective) {
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Text(
                                                     text = state.clock.secondsText,
@@ -698,43 +747,92 @@ private fun AllAppsHomePage(
                     }
                 }
 
-                // 1.2 Compact Daily Wrap Pill (v0.0.6)
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
-                        border = BorderStroke(1.dp, primary.copy(alpha = 0.25f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("home_daily_wrap_pill")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                // 1.2 Compact Daily Wrap Pill + Mini Khatmah & Performance Profile Chip (v0.0.8)
+                if (state.settings.isFeatureEnabled(FeatureCatalog.DAILY_WRAP_PILL)) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.85f),
+                            border = BorderStroke(1.dp, primary.copy(alpha = 0.25f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("home_daily_wrap_pill")
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = primary, modifier = Modifier.size(14.dp))
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = "خلاصة يومك: ${todayPrayerLog.completedCount}/5 صلوات · ${todayPrayerLog.tasbihTotal} تسبيحة",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = primary, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = "خلاصة يومك: ${todayPrayerLog.completedCount}/5 صلوات · ${todayPrayerLog.tasbihTotal} تسبيحة",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                if (tel.usageAccessGranted && totalUsageTodayMs > 0L) {
+                                    Text(
+                                        text = SystemTelemetryProvider.formatDurationArabic(totalUsageTodayMs),
+                                        style = TextStyle(fontFamily = JetBrainsMono, fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                                        color = primary
+                                    )
+                                } else {
+                                    Text(
+                                        text = "اسحب ↓ للبحث",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 1.3 Quick v0.0.8 Chips: Performance Profile + Mini Khatmah + Files/MCP/Hub
+                if (state.settings.isFeatureEnabled(FeatureCatalog.PERF_CHIP_HOME) ||
+                    state.settings.isFeatureEnabled(FeatureCatalog.KHATMAH_HOME_MINI)
+                ) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (state.settings.isFeatureEnabled(FeatureCatalog.PERF_CHIP_HOME)) {
+                                StatusPill(
+                                    label = "الأداء: ${state.settings.performanceProfile.arabicName}",
+                                    active = state.settings.performanceProfile != PerformanceProfile.BALANCED,
+                                    icon = Icons.Outlined.Speed,
+                                    onClick = onCyclePerformanceProfile,
+                                    modifier = Modifier.testTag("home_perf_cycle_chip")
                                 )
                             }
-                            if (tel.usageAccessGranted && totalUsageTodayMs > 0L) {
-                                Text(
-                                    text = SystemTelemetryProvider.formatDurationArabic(totalUsageTodayMs),
-                                    style = TextStyle(fontFamily = JetBrainsMono, fontSize = 11.sp, fontWeight = FontWeight.Medium),
-                                    color = primary
-                                )
-                            } else {
-                                Text(
-                                    text = "اسحب ↓ للبحث",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                            if (state.settings.isFeatureEnabled(FeatureCatalog.KHATMAH_HOME_MINI)) {
+                                val pct = ((state.settings.khatmahPagesRead / 604f) * 100).toInt()
+                                StatusPill(
+                                    label = "الختمة: $pct%",
+                                    active = state.settings.khatmahPagesRead > 0,
+                                    onClick = onOpenWorshipPage
                                 )
                             }
+                            StatusPill(
+                                label = "الملفات",
+                                active = false,
+                                onClick = { onNavigate(NoorRoute.FILE_MANAGER) }
+                            )
+                            StatusPill(
+                                label = "MCP",
+                                active = false,
+                                onClick = { onNavigate(NoorRoute.MCP_CLIENT) }
+                            )
+                            StatusPill(
+                                label = "100 إضافة",
+                                active = false,
+                                onClick = { onNavigate(NoorRoute.EXTENSIONS_HUB) }
+                            )
                         }
                     }
                 }
@@ -863,7 +961,9 @@ private fun AllAppsHomePage(
                 }
 
                 // 4. Contextual 4-App Row ("مقترحة الآن") when search is empty
-                if (state.searchQuery.isEmpty() && contextualApps.isNotEmpty()) {
+                if (state.settings.isFeatureEnabled(FeatureCatalog.CONTEXTUAL_ROW) &&
+                    state.searchQuery.isEmpty() && contextualApps.isNotEmpty()
+                ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
@@ -1038,7 +1138,7 @@ private fun AllAppsHomePage(
                                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                                     if (state.searchQuery.isEmpty()) {
                                         Text(
-                                            text = "ابحث، أو جرّب /wifi · 100 usd to sar · 12×4",
+                                            text = "ابحث، أو جرّب /files · /mcp · /hub · /perf",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
@@ -1068,6 +1168,27 @@ private fun AllAppsHomePage(
                                             modifier = Modifier.size(18.dp)
                                         )
                                     }
+                                }
+                            }
+                        }
+
+                        // Recent Search History Chips (v0.0.8)
+                        if (state.settings.isFeatureEnabled(FeatureCatalog.SEARCH_HISTORY) &&
+                            state.searchQuery.isEmpty() &&
+                            state.settings.recentSearchItems.isNotEmpty()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                state.settings.recentSearchItems.forEach { term ->
+                                    StatusPill(
+                                        label = term,
+                                        active = false,
+                                        onClick = { onSearchChange(term) }
+                                    )
                                 }
                             }
                         }
@@ -1280,6 +1401,8 @@ private fun AllAppsHomePage(
                         CompactCircularAppTile(
                             app = app,
                             iconMode = state.settings.iconRenderMode,
+                            shapeStyle = state.settings.iconShapeStyle,
+                            showLabel = state.settings.showAppLabels,
                             appsRepo = appsRepo,
                             onClick = { onLaunchApp(app) },
                             onLongClick = {
@@ -1299,6 +1422,8 @@ private fun AllAppsHomePage(
 private fun CompactCircularAppTile(
     app: InstalledApp,
     iconMode: IconRenderMode,
+    shapeStyle: IconShapeStyle,
+    showLabel: Boolean,
     appsRepo: InstalledAppsRepository,
     onClick: () -> Unit,
     onLongClick: () -> Unit
@@ -1319,17 +1444,20 @@ private fun CompactCircularAppTile(
             app = app,
             iconMode = iconMode,
             appsRepo = appsRepo,
-            size = 48.dp
+            size = 48.dp,
+            shapeStyle = shapeStyle
         )
-        Spacer(modifier = Modifier.height(5.dp))
-        Text(
-            text = app.label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
+        if (showLabel) {
+            Spacer(modifier = Modifier.height(5.dp))
+            Text(
+                text = app.label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 

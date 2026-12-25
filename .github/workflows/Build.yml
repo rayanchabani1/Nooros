@@ -68,9 +68,9 @@ jobs:
             ~/.gradle/wrapper
             signing/
             my-upload-key.jks
-          key: nooros-v0.0.5-${{ runner.os }}-${{ github.sha }}
+          key: nooros-v0.0.6-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
-            nooros-v0.0.5-${{ runner.os }}-
+            nooros-v0.0.6-${{ runner.os }}-
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew

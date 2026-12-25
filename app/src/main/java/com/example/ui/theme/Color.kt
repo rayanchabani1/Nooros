@@ -1,0 +1,60 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Pure OLED Base
+val OledBlack = Color(0xFF000000)
+
+// Theme Pack 1: OLED Gold (ذهبي)
+val GoldBackground = OledBlack
+val GoldSurface = Color(0xFF07080B)
+val GoldSurfaceLow = Color(0xFF0C0E12)
+val GoldSurfaceMid = Color(0xFF12151B)
+val GoldSurfaceHigh = Color(0xFF1A1E26)
+val GoldPrimary = Color(0xFFD4AF6A)
+val GoldOnPrimary = Color(0xFF171206)
+val GoldPrimaryContainer = Color(0xFF2B2212)
+val GoldOnPrimaryContainer = Color(0xFFF4DFB4)
+val GoldSecondary = Color(0xFFA8A39A)
+val GoldTertiary = Color(0xFF5CA889)
+val GoldOnSurface = Color(0xFFF5F2EB)
+val GoldOnSurfaceVariant = Color(0xFF9E998E)
+val GoldOutline = Color(0xFF3E382C)
+val GoldOutlineVariant = Color(0xFF22252C)
+val GoldError = Color(0xFFE07A6B)
+
+// Theme Pack 2: Night Emerald (زمردي ليلي)
+val EmeraldBackground = OledBlack
+val EmeraldSurface = Color(0xFF050A08)
+val EmeraldSurfaceLow = Color(0xFF09110E)
+val EmeraldSurfaceMid = Color(0xFF0F1915)
+val EmeraldSurfaceHigh = Color(0xFF16241E)
+val EmeraldPrimary = Color(0xFF34D399)
+val EmeraldOnPrimary = Color(0xFF031B12)
+val EmeraldPrimaryContainer = Color(0xFF0C2E22)
+val EmeraldOnPrimaryContainer = Color(0xFFA7F3D0)
+val EmeraldSecondary = Color(0xFF8CB3A4)
+val EmeraldTertiary = Color(0xFFD4AF6A)
+val EmeraldOnSurface = Color(0xFFECF6F2)
+val EmeraldOnSurfaceVariant = Color(0xFF8AA39A)
+val EmeraldOutline = Color(0xFF254338)
+val EmeraldOutlineVariant = Color(0xFF182A23)
+val EmeraldError = Color(0xFFF28B82)
+
+// Theme Pack 3: High-Contrast Mono (أحادي عالي التباين)
+val MonoBackground = OledBlack
+val MonoSurface = Color(0xFF080808)
+val MonoSurfaceLow = Color(0xFF111111)
+val MonoSurfaceMid = Color(0xFF191919)
+val MonoSurfaceHigh = Color(0xFF242424)
+val MonoPrimary = Color(0xFFFFFFFF)
+val MonoOnPrimary = Color(0xFF000000)
+val MonoPrimaryContainer = Color(0xFF2C2C2C)
+val MonoOnPrimaryContainer = Color(0xFFFFFFFF)
+val MonoSecondary = Color(0xFFC4C4C4)
+val MonoTertiary = Color(0xFFE2E2E2)
+val MonoOnSurface = Color(0xFFFFFFFF)
+val MonoOnSurfaceVariant = Color(0xFFB0B0B0)
+val MonoOutline = Color(0xFF555555)
+val MonoOutlineVariant = Color(0xFF2E2E2E)
+val MonoError = Color(0xFFFF9E9E)

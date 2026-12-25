@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">NoorOS</string>
+    <string name="tagline">لانشر السكينة والسرعة</string>
+    <string name="search_apps_hint">ابحث في التطبيقات…</string>
+    <string name="focus_mode_active">وضع التركيز والصلاة مفعّل</string>
+    <string name="focus_mode_auto_hint">يُخفي التطبيقات المشتتة تلقائياً قبل الأذان</string>
+    <string name="next_prayer">الصلاة القادمة</string>
+    <string name="drawer_title">الدرج الذكي</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="idle_mode_title">وضع السكون والأذكار</string>
+    <string name="quran_radio_title">إذاعة القرآن الكريم</string>
+    <string name="azan_mute">كتم الصوت</string>
+    <string name="azan_dismiss">تم</string>
+    <string name="set_default_launcher">تعيين كلانشر افتراضي</string>
+    <string name="channel_azan_name">تنبيهات الأذان</string>
+    <string name="channel_radio_name">إذاعة القرآن الكريم</string>
+    <string name="content_desc_noor_emblem">شعار نور أو إس</string>
+    <string name="content_desc_search">بحث</string>
+    <string name="content_desc_clear">مسح</string>
+    <string name="content_desc_settings">الإعدادات</string>
+    <string name="content_desc_apps">التطبيقات</string>
+    <string name="content_desc_idle">وضع السكون</string>
+    <string name="content_desc_radio">إذاعة القرآن</string>
+    <string name="content_desc_focus">وضع التركيز</string>
+    <string name="content_desc_back">رجوع</string>
+</resources>

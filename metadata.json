@@ -1,0 +1,6 @@
+{
+  "name": "NoorOS",
+  "description": "لانشر أندرويد بواجهة OLED سوداء نقية، عدّاد مواقيت الصلاة، وضع السكون والأذكار، وإذاعة القرآن الكريم.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

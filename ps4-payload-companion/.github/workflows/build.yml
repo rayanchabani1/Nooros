@@ -1,0 +1,89 @@
+name: Build PS4 Companion Payload
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - test-payload
+
+permissions:
+  contents: read
+
+jobs:
+  build-payload:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install base compiler & binutils
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            binutils \
+            clang \
+            lld \
+            llvm
+
+      # --------------------------------------------------------------------
+      # REAL PS4 SDK HOOK (configure ONE when ready for real PS4 Slim runs):
+      #
+      # Option A — ps4-payload-dev/sdk (John Törnblom):
+      #   Clone/download the exact release tarball you trust, extract to
+      #   /opt/ps4-payload-sdk, and export PS4_PAYLOAD_SDK=/opt/ps4-payload-sdk
+      #   in $GITHUB_ENV before running `make`.
+      #
+      # Option B — OpenOrbis/OpenOrbis-PS4-Toolchain:
+      #   Download the exact OpenOrbis release for Linux, extract to
+      #   /opt/OpenOrbis/PS4Toolchain, and export OO_PS4_TOOLCHAIN in $GITHUB_ENV.
+      #
+      # Until one of those SDKs is attached, `make` builds a safe smoke-test
+      # binary verifying syntax, ELF->BIN conversion, and artifact packaging.
+      # --------------------------------------------------------------------
+
+      - name: Build ELF and BIN
+        run: |
+          make clean
+          make all
+
+      - name: Verify .bin exists and is non-empty
+        run: |
+          ELF="build/nooros_companion.elf"
+          BIN="build/nooros_companion.bin"
+
+          if [ ! -f "$ELF" ] || [ ! -s "$ELF" ]; then
+            echo "::error::Build failed: $ELF is missing or 0 bytes!"
+            exit 1
+          fi
+
+          if [ ! -f "$BIN" ] || [ ! -s "$BIN" ]; then
+            echo "::error::Build failed: $BIN is missing or 0 bytes!"
+            exit 1
+          fi
+
+          ELF_SIZE=$(stat -c%s "$ELF")
+          BIN_SIZE=$(stat -c%s "$BIN")
+          echo "ELF size: ${ELF_SIZE} bytes"
+          echo "BIN size: ${BIN_SIZE} bytes"
+
+          if [ "$BIN_SIZE" -le 0 ]; then
+            echo "::error::$BIN is empty!"
+            exit 1
+          fi
+
+          echo "### Build Output Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "- \`$ELF\`: **${ELF_SIZE} bytes**" >> "$GITHUB_STEP_SUMMARY"
+          echo "- \`$BIN\`: **${BIN_SIZE} bytes**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload ps4-payload-bin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps4-payload-bin
+          path: |
+            build/nooros_companion.bin
+            build/nooros_companion.elf
+          if-no-files-found: error
+          retention-days: 14

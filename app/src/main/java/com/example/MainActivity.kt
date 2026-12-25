@@ -221,6 +221,7 @@ private fun NoorOsRoot(
         val focusTimerRunning by viewModel.focusTimerRunning.collectAsStateWithLifecycle()
         val pendingMcpFile by viewModel.pendingMcpFile.collectAsStateWithLifecycle()
         val pendingPs4Transfer by viewModel.pendingPs4Transfer.collectAsStateWithLifecycle()
+        val ps4Jobs by viewModel.ps4Queue.jobs.collectAsStateWithLifecycle()
         val todayKey = viewModel.todayDateKey()
         val todayPrayerLog = remember(recentLogs, todayKey) {
             recentLogs.firstOrNull { it.dateKey == todayKey }
@@ -272,6 +273,7 @@ private fun NoorOsRoot(
                     onSelectPerformanceProfile = viewModel::setPerformanceProfile,
                     onCyclePerformanceProfile = viewModel::cyclePerformanceProfile,
                     onPushRecentSearch = viewModel::pushRecentSearch,
+                    ps4Jobs = ps4Jobs,
                     onNotify = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
                 )
 
@@ -318,6 +320,7 @@ private fun NoorOsRoot(
                 )
 
                 NoorRoute.PS4_BRIDGE -> Ps4BridgeScreen(
+                    queueController = viewModel.ps4Queue,
                     pendingTransfer = pendingPs4Transfer,
                     onClearPendingTransfer = viewModel::clearPendingPs4Transfer,
                     onBack = { viewModel.navigateTo(NoorRoute.HOME) },

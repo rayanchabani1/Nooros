@@ -267,11 +267,11 @@ class Ps4ProfileStore(context: Context) {
 }
 
 /**
- * Real PS4 / GoldHEN network engine for NoorOS v0.0.9:
+ * Real PS4 / GoldHEN network engine for NoorOS v0.1.0:
  * - TCP probe & concurrent /24 LAN auto-scanner (no mock devices)
  * - Full Apache Commons Net FTP client on Dispatchers.IO (list, mkdir, rename, delete, upload, download)
- * - Multi-port Remote PKG Installer JSON client (HEAD check + localhost/LAN warning + direct zero-phone-storage install)
- * - Raw TCP BinLoader sender for .bin payloads on port 9090 (or custom)
+ * - Multi-port Remote PKG Installer JSON client (strictly blocks port 9090 to protect BinLoader)
+ * - Raw TCP BinLoader sender for .bin/.elf payloads on port 9090 (or custom)
  */
 class Ps4BridgeClient {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
@@ -515,6 +515,14 @@ class Ps4BridgeClient {
                 data = null,
                 error = "أدخل رابط .pkg واحداً على الأقل",
                 log = Ps4LogEntry("PKG", profile.hostIp, false, 0L, "لا توجد روابط لإرسالها")
+            )
+        }
+        if (profile.pkgApiPort == 9090 || profile.pkgApiPort == profile.binLoaderPort) {
+            val guardMsg = "حماية المنفذ 9090: هذا المنفذ مخصص حصراً لملفات البايلود (.bin/.elf). تم منع إرسال PKG JSON لتفادي Warning: Invalid payload format. استخدم منفذ 12800 أو مسار FTP (2121)."
+            return@withContext Ps4OpResult(
+                data = null,
+                error = guardMsg,
+                log = Ps4LogEntry("GUARD 9090", "${profile.hostIp}:${profile.pkgApiPort}", false, 0L, guardMsg)
             )
         }
         val path = Ps4ProfileStore.normalizeApiPath(profile.pkgApiPath)

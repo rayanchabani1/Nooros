@@ -213,6 +213,14 @@ class NoorViewModel(
     private val _pendingPs4Transfer = MutableStateFlow<PendingPs4Transfer?>(null)
     val pendingPs4Transfer: StateFlow<PendingPs4Transfer?> = _pendingPs4Transfer
 
+    val ps4Queue: com.example.ps4.Ps4QueueController by lazy {
+        com.example.ps4.Ps4QueueController(
+            context = getApplication(),
+            scope = viewModelScope,
+            onToast = { msg -> _toastMessage.tryEmit(msg) }
+        )
+    }
+
     private var focusTimerAutoEnabledFocus = false
     private var vaultLastUnlockedMs: Long = 0L
 

@@ -148,6 +148,9 @@ import com.example.ui.components.LightweightAppBadge
 import com.example.ui.components.NoorGeometricEmblem
 import com.example.ui.components.OledCard
 import com.example.ui.components.SmartFolderPreviewCard
+import com.example.ps4.TransferJob
+import com.example.ps4.TransferJobStatus
+import com.example.ui.components.ActiveTransferMiniStrip
 import com.example.ui.components.StatusPill
 import com.example.ui.components.phaseAccentBrush
 import com.example.ui.theme.JetBrainsMono
@@ -194,6 +197,7 @@ fun HomeScreen(
     onSelectPerformanceProfile: (PerformanceProfile) -> Unit,
     onCyclePerformanceProfile: () -> Unit,
     onPushRecentSearch: (String) -> Unit,
+    ps4Jobs: List<TransferJob> = emptyList(),
     onNotify: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -292,7 +296,25 @@ fun HomeScreen(
                 }
             }
 
-            // ── FLOATING ANIMATED GLASS DOCK (v0.0.8) ──
+            // Active PS4 Transfer Mini-Strip (visible across Home pages when active/queued)
+            val activePs4Jobs = remember(ps4Jobs) {
+                ps4Jobs.filter { it.status.isActive || it.status == TransferJobStatus.QUEUED }
+            }
+            if (activePs4Jobs.isNotEmpty()) {
+                val lead = activePs4Jobs.first()
+                ActiveTransferMiniStrip(
+                    fileName = lead.fileName,
+                    phaseLabel = "${lead.status.arabicLabel} • ${lead.chosenRoute.shortBadge}",
+                    progressFraction = lead.progressFraction,
+                    speedBytesPerSec = lead.speedBytesPerSec,
+                    etaSeconds = lead.etaSeconds,
+                    activeCount = activePs4Jobs.size,
+                    onClick = { onNavigate(NoorRoute.PS4_BRIDGE) },
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
+
+            // ── FLOATING ANIMATED GLASS DOCK ──
             FloatingGlassDock(
                 currentPage = pagerState.currentPage,
                 onSelectPage = { idx -> scope.launch { pagerState.animateScrollToPage(idx) } },

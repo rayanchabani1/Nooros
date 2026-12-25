@@ -90,7 +90,7 @@ object FileManagerEngine {
             // Seed a tiny helpful welcome note only once on first workspace creation
             runCatching {
                 File(dir, "مرحباً_في_NoorOS.txt").writeText(
-                    "مرحباً بك في مدير ملفات NoorOS v0.0.9!\n" +
+                    "مرحباً بك في مدير ملفات NoorOS v0.1.0!\n" +
                         "• هذه المساحة الخاصة تعمل فوراً دون أي أذونات تخزين واسعة.\n" +
                         "• يمكنك إضافة مجلدات جهازك من زر «إضافة مجلد (SAF)».\n" +
                         "• يمكنك إرسال أي ملف نصي أو JSON مباشرة إلى أدوات MCP عبر HTTPS.\n"

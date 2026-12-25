@@ -122,14 +122,21 @@ fun Ps4ProfileEditorDialog(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     com.example.ui.components.StatusPill(
-                        label = "12800 (القياسي)",
+                        label = "12800 (RPI القياسي)",
                         active = pkgPort == "12800",
                         onClick = { pkgPort = "12800"; pkgPath = "/api/install" }
                     )
                     com.example.ui.components.StatusPill(
-                        label = "9090 (GoldHEN)",
-                        active = pkgPort == "9090",
-                        onClick = { pkgPort = "9090"; pkgPath = "/api/install" }
+                        label = "12801 (بديل)",
+                        active = pkgPort == "12801",
+                        onClick = { pkgPort = "12801"; pkgPath = "/api/install" }
+                    )
+                }
+                if (pkgPort == "9090" || pkgPort == binPort) {
+                    Text(
+                        text = "تحذير أمان: المنفذ 9090 مخصص لـ BinLoader (.bin/.elf) فقط، وسيُمنع إرسال PKG JSON إليه لتفادي Warning: Invalid payload format.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -255,18 +262,7 @@ fun Ps4ConfirmDialog(
                     }
                 }
                 if (!codePreview.isNullOrBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = codePreview,
-                            style = TextStyle(fontFamily = JetBrainsMono, fontSize = 11.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
+                    com.example.ui.components.LtrCodeBlock(text = codePreview)
                 }
             }
         },

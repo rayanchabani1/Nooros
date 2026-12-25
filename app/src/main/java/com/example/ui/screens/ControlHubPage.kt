@@ -156,7 +156,7 @@ fun ControlHubPage(
                         .testTag("open_changelog_badge")
                 ) {
                     Text(
-                        text = "v0.0.9",
+                        text = "v0.1.0",
                         style = MaterialTheme.typography.labelMedium,
                         color = primary,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -208,7 +208,7 @@ fun ControlHubPage(
             }
         }
 
-        // v0.0.9 Featured Tool: PS4 / GoldHEN Bridge (/ps4)
+        // v0.1.0 Featured Tool: PS4 / GoldHEN Bridge (/ps4)
         item {
             OledCard(
                 highlighted = true,
@@ -243,7 +243,7 @@ fun ControlHubPage(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "FTP كامل (2121) • تثبيت PKG مباشر (12800/9090) • إرسال Payload • ماسح LAN",
+                            text = "محرك نقل ذكي • RPI 12800 / FTP 2121 • طابور دائم • سرعة وETA",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -847,19 +847,19 @@ fun ControlHubPage(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "NoorOS Launcher · v0.0.9",
+                            text = "NoorOS Launcher · v0.1.0",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "جسر PS4 / GoldHEN · مدير ملفات · MCP HTTPS · مركز 100 فكرة · ختمة القرآن والسنن",
+                            text = "محرك نقل PS4 ذكي · مدير ملفات · MCP HTTPS · مركز 100 فكرة · ختمة القرآن والسنن",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "اضغط لعرض تفاصيل التحديث 0.0.9",
+                            text = "اضغط لعرض تفاصيل التحديث 0.1.0",
                             style = MaterialTheme.typography.labelSmall,
                             color = primary,
                             fontWeight = FontWeight.Bold

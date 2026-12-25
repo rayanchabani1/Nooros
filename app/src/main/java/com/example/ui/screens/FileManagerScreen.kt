@@ -310,7 +310,7 @@ fun FileManagerScreen(
                     Column {
                         Text("مدير الملفات المتطور", style = MaterialTheme.typography.titleLarge)
                         Text(
-                            "NoorOS v0.0.9 · آمن بدون أذونات تخزين واسعة",
+                            "NoorOS v0.1.0 · آمن بدون أذونات تخزين واسعة",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -358,6 +358,27 @@ fun FileManagerScreen(
                             color = primary,
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                         )
+                        var stagingBytes by remember { mutableStateOf(com.example.ps4.Ps4TransferStore.stagingSizeBytes(context)) }
+                        if (stagingBytes > 0L) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "ملفات PS4 المؤقتة: ${FileManagerEngine.formatSize(stagingBytes)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                TextButton(onClick = {
+                                    val (cnt, freed) = com.example.ps4.Ps4TransferStore.clearStaging(context)
+                                    stagingBytes = com.example.ps4.Ps4TransferStore.stagingSizeBytes(context)
+                                    onNotify("تم تنظيف $cnt ملف مؤقت (${FileManagerEngine.formatSize(freed)})")
+                                }) {
+                                    Text("تنظيف المؤقت")
+                                }
+                            }
+                        }
 
                         Row(
                             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -694,18 +715,7 @@ fun FileManagerScreen(
                                 color = MaterialTheme.colorScheme.tertiary
                             )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = previewText,
-                                style = TextStyle(fontFamily = JetBrainsMono, fontSize = 11.sp),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(10.dp)
-                            )
-                        }
+                        com.example.ui.components.LtrCodeBlock(text = previewText)
                     }
                 }
             },

@@ -26,7 +26,11 @@ class Ps4QueueController(
     val store = Ps4TransferStore(appContext)
     val profileStore = Ps4ProfileStore(appContext)
     val bridgeClient = Ps4BridgeClient()
-    val engine = Ps4SmartTransferEngine(appContext, bridgeClient)
+    val transferConfig = TransferConfig()
+    val sourcesStore = PkgSourcesStore(appContext)
+    val sourcesClient = PkgSourcesClient(bridgeClient, transferConfig)
+    val fastEngine = FastPs4TransferEngine(appContext, bridgeClient, transferConfig, sourcesClient)
+    val engine = fastEngine.core
 
     private val _jobs = MutableStateFlow(store.loadJobs())
     val jobs: StateFlow<List<TransferJob>> = _jobs
@@ -39,6 +43,24 @@ class Ps4QueueController(
 
     private val _ftpRefreshTick = MutableStateFlow(0L)
     val ftpRefreshTick: StateFlow<Long> = _ftpRefreshTick
+
+    private val _pkgSources = MutableStateFlow(sourcesStore.loadSources())
+    val pkgSources: StateFlow<List<PkgSource>> = _pkgSources
+
+    private val _pkgItems = MutableStateFlow(sourcesStore.loadItems())
+    val pkgItems: StateFlow<List<PkgCatalogItem>> = _pkgItems
+
+    private val _pkgCacheUpdatedMs = MutableStateFlow(sourcesStore.cacheUpdatedAtMs())
+    val pkgCacheUpdatedMs: StateFlow<Long> = _pkgCacheUpdatedMs
+
+    private val _pkgSearchHistory = MutableStateFlow(sourcesStore.loadSearchHistory())
+    val pkgSearchHistory: StateFlow<List<String>> = _pkgSearchHistory
+
+    private val _pkgSyncBusy = MutableStateFlow(false)
+    val pkgSyncBusy: StateFlow<Boolean> = _pkgSyncBusy
+
+    private val _pkgCheckProgress = MutableStateFlow<String?>(null)
+    val pkgCheckProgress: StateFlow<String?> = _pkgCheckProgress
 
     private val pauseFlags = ConcurrentHashMap<String, AtomicBoolean>()
     private val cancelFlags = ConcurrentHashMap<String, AtomicBoolean>()
@@ -125,9 +147,11 @@ class Ps4QueueController(
         cancelFlags[jobId]?.set(true)
         val target = _jobs.value.firstOrNull { it.id == jobId }
         if (target != null && target.sourceUrl.isNotBlank()) {
-            // Clean up partial staging file for cancelled URL download
+            // Clean up partial staging & resume metadata for cancelled URL download
             runCatching {
-                File(Ps4TransferStore.stagingDir(appContext), "${target.id}_${target.fileName}.part").delete()
+                val part = File(Ps4TransferStore.stagingDir(appContext), "${target.id}_${target.fileName}.part")
+                part.delete()
+                File(part.parentFile, "${part.name}.parts.json").delete()
             }
         }
         _jobs.update { list ->
@@ -173,7 +197,7 @@ class Ps4QueueController(
                 pauseFlags[next.id] = pauseFlag
                 cancelFlags[next.id] = cancelFlag
 
-                val result = engine.executeJob(
+                val result = fastEngine.executeAcceleratedJob(
                     job = next,
                     profile = profile,
                     settings = _settings.value,
@@ -236,4 +260,222 @@ class Ps4QueueController(
         lastPersistMs = System.currentTimeMillis()
         store.saveJobs(_jobs.value)
     }
+
+    // ── v0.1.1 PKG Sources Hub Operations ──
+
+    fun currentNetworkKind(): ActiveNetworkKind = fastEngine.currentNetwork()
+
+    fun enqueueCatalogItem(item: PkgCatalogItem, profile: Ps4DeviceProfile, targetDir: String = "/data/pkg") {
+        val job = fastEngine.buildJobFromCatalogItem(item, profile, targetDir)
+        _jobs.update { listOf(job) + it }
+        persistNow()
+        val cellularHint = if (fastEngine.shouldWarnCellular(item.sizeBytes)) " (تنبيه: بيانات الهاتف!)" else ""
+        onToast("أُضيف «${item.title}» إلى الطابور$cellularHint")
+        pumpQueue()
+    }
+
+    fun upsertSource(source: PkgSource) {
+        _pkgSources.update { list ->
+            val exists = list.any { it.id == source.id }
+            val next = if (exists) list.map { if (it.id == source.id) source else it } else list + source
+            sourcesStore.saveSources(next)
+            next
+        }
+        onToast("تم حفظ المصدر «${source.name}»")
+    }
+
+    fun deleteSource(sourceId: String) {
+        _pkgSources.update { list ->
+            val next = list.filterNot { it.id == sourceId }
+            sourcesStore.saveSources(next)
+            next
+        }
+        onToast("تم حذف المصدر")
+    }
+
+    fun restoreDefaultPsPkgSource() {
+        val next = sourcesStore.restoreDefaultSource()
+        _pkgSources.value = next
+        onToast("تمت استعادة مصدر PSPKG Arabic الافتراضي")
+    }
+
+    fun addManualCatalogItem(item: PkgCatalogItem) {
+        _pkgItems.update { list ->
+            val deduped = list.filterNot { it.url.equals(item.url, ignoreCase = true) }
+            val next = listOf(item) + deduped
+            sourcesStore.saveItems(next, touchCacheTimestamp = true)
+            _pkgCacheUpdatedMs.value = sourcesStore.cacheUpdatedAtMs()
+            next
+        }
+        onToast("تمت إضافة «${item.title}» إلى الفهرس")
+    }
+
+    fun addBatchUrlsToCatalog(rawText: String, sourceName: String = "لصق سريع") {
+        val analysis = engine.extractUrlsFromText(rawText)
+        if (analysis.validUrls.isEmpty()) {
+            onToast("لم يُعثر على روابط صالحة")
+            return
+        }
+        val newItems = analysis.validUrls.map { url ->
+            sourcesClient.itemFromUrl(url, sourceId = "manual_batch", sourceName = sourceName)
+        }
+        _pkgItems.update { current ->
+            val existingUrls = current.map { it.url.lowercase() }.toSet()
+            val added = newItems.filterNot { it.url.lowercase() in existingUrls }
+            val next = added + current
+            sourcesStore.saveItems(next, touchCacheTimestamp = true)
+            _pkgCacheUpdatedMs.value = sourcesStore.cacheUpdatedAtMs()
+            next
+        }
+        onToast("أُضيف ${newItems.size} رابط (حُذف ${analysis.duplicatesRemoved} مكرر)")
+    }
+
+    fun importCatalogJsonText(rawJson: String, sourceName: String = "استيراد JSON"): Int {
+        val (importedSources, importedItems) = runCatching {
+            sourcesClient.parseHubImportJson(rawJson)
+        }.getOrElse {
+            emptyList<PkgSource>() to sourcesClient.parseCatalogJson(rawJson, "json_import", sourceName)
+        }
+        if (importedSources.isNotEmpty()) {
+            _pkgSources.update { current ->
+                val known = current.map { it.url.lowercase() }.toSet()
+                val next = current + importedSources.filterNot { it.url.lowercase() in known }
+                sourcesStore.saveSources(next)
+                next
+            }
+        }
+        if (importedItems.isNotEmpty()) {
+            _pkgItems.update { current ->
+                val known = current.map { it.url.lowercase() }.toSet()
+                val next = importedItems.filterNot { it.url.lowercase() in known } + current
+                sourcesStore.saveItems(next, touchCacheTimestamp = true)
+                _pkgCacheUpdatedMs.value = sourcesStore.cacheUpdatedAtMs()
+                next
+            }
+        }
+        return importedSources.size + importedItems.size
+    }
+
+    fun toggleFavorite(itemId: String) {
+        _pkgItems.update { list ->
+            val next = list.map { if (it.id == itemId) it.copy(isFavorite = !it.isFavorite) else it }
+            sourcesStore.saveItems(next)
+            next
+        }
+    }
+
+    fun deleteCatalogItem(itemId: String) {
+        _pkgItems.update { list ->
+            val next = list.filterNot { it.id == itemId }
+            sourcesStore.saveItems(next)
+            next
+        }
+    }
+
+    fun pushSearchHistory(query: String) {
+        _pkgSearchHistory.value = sourcesStore.pushSearchHistory(query)
+    }
+
+    fun clearSearchHistory() {
+        sourcesStore.clearSearchHistory()
+        _pkgSearchHistory.value = emptyList()
+    }
+
+    fun clearCatalogCache() {
+        sourcesStore.clearCache()
+        _pkgCacheUpdatedMs.value = 0L
+        onToast("تم تصفير مؤقت كاش الفهرس")
+    }
+
+    fun syncHttpsSources(force: Boolean = false) {
+        if (_pkgSyncBusy.value) return
+        if (!force && !sourcesStore.isCacheExpired(transferConfig.cacheTtlMs)) {
+            onToast("الكاش لا يزال صالحاً (6 ساعات) — اضغط «تحديث قسري» للمزامنة")
+            return
+        }
+        val targets = _pkgSources.value.filter { it.enabled && it.type == PkgSourceType.JSON_HTTPS }
+        if (targets.isEmpty()) {
+            _pkgCacheUpdatedMs.value = System.currentTimeMillis()
+            onToast("لا توجد مصادر JSON مفعّلة للمزامنة التلقائية")
+            return
+        }
+        scope.launch {
+            _pkgSyncBusy.value = true
+            var addedCount = 0
+            var failCount = 0
+            val updatedSources = _pkgSources.value.toMutableList()
+            val mergedItems = _pkgItems.value.toMutableList()
+            targets.forEach { src ->
+                val res = sourcesClient.fetchHttpsJsonSource(src)
+                val idx = updatedSources.indexOfFirst { it.id == src.id }
+                if (idx >= 0) updatedSources[idx] = res.source
+                if (res.error != null) {
+                    failCount++
+                    appendLog(Ps4LogEntry("PKG HUB", src.name, false, 0L, res.error))
+                } else {
+                    val knownUrls = mergedItems.map { it.url.lowercase() }.toSet()
+                    val fresh = res.items.filterNot { it.url.lowercase() in knownUrls }
+                    mergedItems.addAll(0, fresh)
+                    addedCount += fresh.size
+                    appendLog(Ps4LogEntry("PKG HUB", src.name, true, 0L, "تمت المزامنة: ${res.items.size} عنصر (${fresh.size} جديد)"))
+                }
+            }
+            sourcesStore.saveSources(updatedSources)
+            _pkgSources.value = updatedSources
+            sourcesStore.saveItems(mergedItems, touchCacheTimestamp = true)
+            _pkgItems.value = mergedItems
+            _pkgCacheUpdatedMs.value = sourcesStore.cacheUpdatedAtMs()
+            _pkgSyncBusy.value = false
+            onToast("انتهت المزامنة: +$addedCount عنصر${if (failCount > 0) " • فشل $failCount" else ""}")
+        }
+    }
+
+    fun validateCatalogItem(itemId: String, onDone: ((PkgUrlCheckResult) -> Unit)? = null) {
+        val target = _pkgItems.value.firstOrNull { it.id == itemId } ?: return
+        scope.launch {
+            val res = sourcesClient.validateLink(target.url)
+            applyCheckResult(target.id, res)
+            appendLog(Ps4LogEntry("HEAD CHECK", target.title, res.status != PkgLinkStatus.DEAD, 0L, res.note))
+            onDone?.invoke(res)
+        }
+    }
+
+    fun validateVisibleItems(itemIds: List<String>) {
+        if (itemIds.isEmpty() || _pkgSyncBusy.value) return
+        scope.launch {
+            _pkgSyncBusy.value = true
+            itemIds.forEachIndexed { idx, id ->
+                val target = _pkgItems.value.firstOrNull { it.id == id } ?: return@forEachIndexed
+                _pkgCheckProgress.value = "${idx + 1}/${itemIds.size}: ${target.title.take(22)}"
+                val res = sourcesClient.validateLink(target.url)
+                applyCheckResult(id, res)
+            }
+            _pkgCheckProgress.value = null
+            _pkgSyncBusy.value = false
+            onToast("اكتمل فحص ${itemIds.size} رابط")
+        }
+    }
+
+    private fun applyCheckResult(itemId: String, res: PkgUrlCheckResult) {
+        _pkgItems.update { list ->
+            val next = list.map {
+                if (it.id != itemId) it
+                else it.copy(
+                    linkStatus = res.status,
+                    finalUrl = res.finalUrl,
+                    redirectHops = res.redirectHops,
+                    contentType = res.contentType,
+                    acceptsRanges = res.acceptsRanges,
+                    sizeBytes = if (res.contentLength > 0L) res.contentLength else it.sizeBytes,
+                    titleId = it.titleId.ifBlank { res.inferredTitleId },
+                    statusNote = res.note,
+                    lastCheckedMs = System.currentTimeMillis()
+                )
+            }
+            sourcesStore.saveItems(next)
+            next
+        }
+    }
+
+    fun exportHubJson(): String = sourcesStore.exportHubJson(_pkgSources.value, _pkgItems.value)
 }

@@ -59,6 +59,9 @@ data class TransferJob(
     val errorMessage: String? = null,
     val supportsRanges: Boolean = false,
     val stagedFileDeleted: Boolean = false,
+    val segmentCount: Int = 1,
+    val ftpBufferKb: Int = 128,
+    val ftpFallbackUsed: Boolean = false,
     val createdAtMs: Long = System.currentTimeMillis(),
     val updatedAtMs: Long = System.currentTimeMillis()
 ) {

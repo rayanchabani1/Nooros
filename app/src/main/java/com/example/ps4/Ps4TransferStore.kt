@@ -7,7 +7,7 @@ import java.io.File
 import java.util.UUID
 
 /**
- * Persistent storage for the v0.1.0 PS4 transfer queue, transfer preferences,
+ * Persistent storage for the v0.1.1 PS4 transfer queue, transfer preferences,
  * app-private staging temp files (no broad storage permissions), and safe profile JSON export/import.
  */
 class Ps4TransferStore(context: Context) {
@@ -74,6 +74,9 @@ class Ps4TransferStore(context: Context) {
                             errorMessage = restoredErr,
                             supportsRanges = o.optBoolean("supportsRanges", false),
                             stagedFileDeleted = o.optBoolean("stagedFileDeleted", false),
+                            segmentCount = o.optInt("segmentCount", 1).coerceAtLeast(1),
+                            ftpBufferKb = o.optInt("ftpBufferKb", 128).coerceAtLeast(32),
+                            ftpFallbackUsed = o.optBoolean("ftpFallbackUsed", false),
                             createdAtMs = o.optLong("createdAtMs", System.currentTimeMillis()),
                             updatedAtMs = o.optLong("updatedAtMs", System.currentTimeMillis())
                         )
@@ -109,6 +112,9 @@ class Ps4TransferStore(context: Context) {
                     .put("errorMessage", j.errorMessage.orEmpty())
                     .put("supportsRanges", j.supportsRanges)
                     .put("stagedFileDeleted", j.stagedFileDeleted)
+                    .put("segmentCount", j.segmentCount)
+                    .put("ftpBufferKb", j.ftpBufferKb)
+                    .put("ftpFallbackUsed", j.ftpFallbackUsed)
                     .put("createdAtMs", j.createdAtMs)
                     .put("updatedAtMs", j.updatedAtMs)
             )
@@ -175,7 +181,7 @@ class Ps4TransferStore(context: Context) {
             }
             return JSONObject()
                 .put("format", "nooros-ps4-profiles")
-                .put("version", "0.1.0")
+                .put("version", "0.1.1")
                 .put("profiles", arr)
                 .toString(2)
         }

@@ -160,7 +160,7 @@ object RootBridgeManager {
     fun formatLogsForExport(): String {
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
         val header = buildString {
-            appendLine("=== NoorOS v0.1.0 — Real Root Command Diagnostic Log ===")
+            appendLine("=== NoorOS v0.1.1 — Real Root Command Diagnostic Log ===")
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             appendLine("Root Link Status: ${_state.value.status.name} (${_state.value.status.arabicLabel})")

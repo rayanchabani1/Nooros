@@ -40,7 +40,7 @@ data class ConversionResult(
 )
 
 /**
- * Smart Search Engine for NoorOS v0.1.0:
+ * Smart Search Engine for NoorOS v0.1.1:
  * - Instant Slash Commands (/files, /mcp, /ps4, /hub, /perf, /khatmah, /pass, /wifi, /bt, /dark, /torch, /root, /qibla, ...)
  * - Exact offline Unit Conversions (length, weight, temperature, data)
  * - Transparently labeled Reference Currency Conversions (clearly marked as local reference rates)

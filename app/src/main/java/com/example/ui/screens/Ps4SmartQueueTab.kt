@@ -226,9 +226,14 @@ fun Ps4SmartQueueTab(
                             }
                         }
 
-                        if (job.routeReason.isNotBlank()) {
+                        if (job.routeReason.isNotBlank() || job.segmentCount > 1 || job.ftpFallbackUsed) {
+                            val partsInfo = if (job.segmentCount > 1) "تقسيم x${job.segmentCount}" else "بث x1"
+                            val ftpInfo = "FTP ${job.ftpBufferKb}KB" + if (job.ftpFallbackUsed) " (تراجع تلقائي)" else ""
                             Text(
-                                job.routeReason,
+                                listOfNotNull(
+                                    job.routeReason.takeIf { it.isNotBlank() },
+                                    "$partsInfo • $ftpInfo"
+                                ).joinToString(" | "),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -286,7 +291,7 @@ fun Ps4SmartQueueTab(
             }
         }
 
-        // Smart Transfer Preferences Card (part of 20 new v0.1.0 ideas)
+        // Smart Transfer Preferences Card (v0.1.1 Smart Accelerator)
         item {
             OledCard(modifier = Modifier.fillMaxWidth()) {
                 Column(

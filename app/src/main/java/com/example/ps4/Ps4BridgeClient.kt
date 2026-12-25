@@ -267,7 +267,7 @@ class Ps4ProfileStore(context: Context) {
 }
 
 /**
- * Real PS4 / GoldHEN network engine for NoorOS v0.1.0:
+ * Real PS4 / GoldHEN network engine for NoorOS v0.1.1:
  * - TCP probe & concurrent /24 LAN auto-scanner (no mock devices)
  * - Full Apache Commons Net FTP client on Dispatchers.IO (list, mkdir, rename, delete, upload, download)
  * - Multi-port Remote PKG Installer JSON client (strictly blocks port 9090 to protect BinLoader)

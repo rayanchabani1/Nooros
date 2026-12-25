@@ -19,6 +19,8 @@ import okhttp3.Request
 import org.apache.commons.net.ftp.FTP
 import org.apache.commons.net.ftp.FTPClient
 import org.apache.commons.net.ftp.FTPReply
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -34,18 +36,18 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * NoorOS v0.1.0 Smart PS4 Transfer Engine:
+ * NoorOS v0.1.1 Smart PS4 Transfer Engine:
  * - Multi-URL extraction/deduplication from single-line or multi-line input
  * - Auto-probes 12800 (RPI), 2121 (FTP), and 9090 (BinLoader ONLY) & selects fastest route honestly
  * - Strict Port 9090 isolation: blocks sending PKG JSON to BinLoader to prevent Invalid payload format
  * - Route 1: Direct RPI 12800/api/install with HEAD check + automatic retry (zero phone storage)
- * - Route 2a: Hybrid Staged FTP (parallel HTTP Range download + optional SHA-256 + 128KB TCP_NODELAY FTP upload + auto-cleanup)
+ * - Route 2a: Hybrid Staged FTP (fixed 4-part HTTP Range download > 8MB with .parts.json resume + 128KB TCP_NODELAY FTP -> automatic 64KB fallback + auto-cleanup)
  * - Route 2b: Ghost Stream FTP (HTTP -> FTP direct pipe with zero disk usage on phone)
- * - Capability-probed FTP FEAT/REST/APPE with instant safe fallback to single-stream upload for GoldHEN stability
  */
 class Ps4SmartTransferEngine(
     private val context: Context,
-    private val bridgeClient: Ps4BridgeClient = Ps4BridgeClient()
+    private val bridgeClient: Ps4BridgeClient = Ps4BridgeClient(),
+    val config: TransferConfig = TransferConfig()
 ) {
     private val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS)
@@ -401,14 +403,14 @@ class Ps4SmartTransferEngine(
             updatedAtMs = System.currentTimeMillis()
         ).also(onUpdate)
 
-    // ── Tuned FTP Helper (128KB buffer + TCP_NODELAY) ──
+    // ── Tuned FTP Helper (Adaptive 128KB -> 64KB buffer + TCP_NODELAY) ──
 
-    private fun openTunedFtp(profile: Ps4DeviceProfile): FTPClient {
+    private fun openTunedFtp(profile: Ps4DeviceProfile, bufferBytes: Int = config.initialFtpBufferBytes): FTPClient {
         val ftp = FTPClient()
         ftp.controlEncoding = "UTF-8"
         ftp.connectTimeout = 6000
         ftp.defaultTimeout = 15000
-        ftp.bufferSize = 128 * 1024
+        ftp.bufferSize = bufferBytes.coerceIn(32 * 1024, 256 * 1024)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             ftp.setDataTimeout(Duration.ofSeconds(30))
         } else {
@@ -569,20 +571,32 @@ class Ps4SmartTransferEngine(
         var current = working.copy(status = TransferJobStatus.DOWNLOADING, updatedAtMs = System.currentTimeMillis())
         onUpdate(current)
 
-        val useParallel = acceptsRanges && total >= 8L * 1024L * 1024L && !destFile.exists()
+        val partsMetaFile = File(destFile.parentFile, "${destFile.name}.parts.json")
+        val useParallel = acceptsRanges && total > config.minSegmentedSizeBytes && (!destFile.exists() || partsMetaFile.exists())
         val meter = SpeedMeter(total)
         val samples = ArrayDeque<Long>(working.speedSamples)
         val dlStart = System.currentTimeMillis()
 
         if (useParallel) {
-            val segCount = 4
-            val doneAtomic = AtomicLong(0L)
+            val segCount = config.parallelSegments.coerceIn(2, 4)
+            current = current.copy(segmentCount = segCount, supportsRanges = true, updatedAtMs = System.currentTimeMillis())
+            onUpdate(current)
+            val chunkSize = total / segCount
+            val completedParts = loadDoneParts(partsMetaFile, total, segCount).toMutableSet()
+            val preDoneBytes = completedParts.sumOf { idx ->
+                val s = idx * chunkSize
+                val e = if (idx == segCount - 1) total - 1 else (s + chunkSize - 1)
+                (e - s + 1)
+            }
+            val doneAtomic = AtomicLong(preDoneBytes)
             val failedFlag = AtomicBoolean(false)
             try {
-                RandomAccessFile(destFile, "rw").use { it.setLength(total) }
-                val chunkSize = total / segCount
+                RandomAccessFile(destFile, "rw").use { if (it.length() != total) it.setLength(total) }
+                if (completedParts.isNotEmpty()) {
+                    onLog(Ps4LogEntry("RESUME", working.fileName, true, 0L, "استئناف الأجزاء المتبقية (${completedParts.size}/$segCount مكتملة مسبقاً)"))
+                }
                 coroutineScope {
-                    (0 until segCount).map { idx ->
+                    (0 until segCount).filter { it !in completedParts }.map { idx ->
                         async(Dispatchers.IO) {
                             val startByte = idx * chunkSize
                             val endByte = if (idx == segCount - 1) total - 1 else (startByte + chunkSize - 1)
@@ -596,17 +610,21 @@ class Ps4SmartTransferEngine(
                                     throw IOException("Range HTTP ${res.code}")
                                 }
                                 val body = res.body ?: throw IOException("Empty Range body")
+                                var partCompleted = true
                                 RandomAccessFile(destFile, "rw").use { raf ->
                                     raf.seek(startByte)
                                     body.byteStream().use { src ->
                                         val buf = ByteArray(64 * 1024)
                                         while (true) {
-                                            if (cancelFlag.get() || pauseFlag.get() || failedFlag.get()) break
+                                            if (cancelFlag.get() || pauseFlag.get() || failedFlag.get()) {
+                                                partCompleted = false
+                                                break
+                                            }
                                             val r = src.read(buf)
                                             if (r <= 0) break
                                             raf.write(buf, 0, r)
                                             val agg = doneAtomic.addAndGet(r.toLong())
-                                            throttleIfNeeded(settings.bandwidthLimitKbPerSec, r, dlStart, agg)
+                                            throttleIfNeeded(settings.bandwidthLimitKbPerSec, r, dlStart, (agg - preDoneBytes).coerceAtLeast(0L))
                                             meter.tick(agg)?.let { (speed, eta) ->
                                                 synchronized(samples) {
                                                     samples.addLast(speed)
@@ -624,23 +642,33 @@ class Ps4SmartTransferEngine(
                                         }
                                     }
                                 }
+                                if (partCompleted) {
+                                    synchronized(completedParts) {
+                                        completedParts += idx
+                                        saveDoneParts(partsMetaFile, total, segCount, completedParts)
+                                    }
+                                }
                             }
                         }
                     }.awaitAll()
                 }
                 if (cancelFlag.get()) {
                     runCatching { destFile.delete() }
+                    runCatching { partsMetaFile.delete() }
                     return markCancelled(current, onUpdate)
                 }
                 if (pauseFlag.get()) {
                     return markPaused(current, onUpdate)
                 }
-                onLog(Ps4LogEntry("HTTP x4", working.fileName, true, System.currentTimeMillis() - dlStart, "اكتمل التنزيل المجزأ (${FileManagerEngine.formatSize(total)})"))
+                runCatching { partsMetaFile.delete() }
+                onLog(Ps4LogEntry("HTTP x$segCount", working.fileName, true, System.currentTimeMillis() - dlStart, "اكتمل التنزيل المجزأ (${FileManagerEngine.formatSize(total)})"))
                 return null
             } catch (e: Exception) {
                 // Safe automatic fallback to single-stream download
+                runCatching { partsMetaFile.delete() }
                 runCatching { destFile.delete() }
-                onLog(Ps4LogEntry("HTTP", working.fileName, false, 0L, "تعذر التنزيل المجزأ، التحويل لبث واحد: ${e.message}"))
+                current = current.copy(segmentCount = 1)
+                onLog(Ps4LogEntry("HTTP", working.fileName, false, 0L, "تعذر التنزيل المجزأ x$segCount، التحويل لبث واحد: ${e.message}"))
             }
         }
 
@@ -728,8 +756,10 @@ class Ps4SmartTransferEngine(
         val total = localFile.length().coerceAtLeast(0L)
         val attemptResume = settings.trySegmentedFtp && caps.supportsRest && caps.supportsAppe
 
+        val initBufKb = (config.initialFtpBufferBytes / 1024).coerceAtLeast(32)
+        val fallbackBufKb = (config.fallbackFtpBufferBytes / 1024).coerceAtLeast(32)
         val firstRes = doFtpUploadPass(
-            working = working,
+            working = working.copy(ftpBufferKb = initBufKb, ftpFallbackUsed = false),
             localFile = localFile,
             remoteDir = dir,
             remoteFull = remoteFull,
@@ -737,16 +767,17 @@ class Ps4SmartTransferEngine(
             profile = profile,
             settings = settings,
             allowAppendResume = attemptResume,
+            bufferBytes = config.initialFtpBufferBytes,
             pauseFlag = pauseFlag,
             cancelFlag = cancelFlag,
             onUpdate = onUpdate
         )
 
-        val finalJob = if (firstRes.status == TransferJobStatus.FAILED && attemptResume && !pauseFlag.get() && !cancelFlag.get()) {
-            // Honest safe fallback to fresh single-stream upload
-            onLog(Ps4LogEntry("FTP FALLBACK", remoteFull, false, 0L, "رفض الخادم الاستئناف/APPE — إعادة الرفع ببث واحد آمن"))
+        val finalJob = if (firstRes.status == TransferJobStatus.FAILED && !pauseFlag.get() && !cancelFlag.get()) {
+            // Honest automatic fallback: clean single stream with adaptive 64KB buffer on rejection / 426
+            onLog(Ps4LogEntry("FTP ${fallbackBufKb}KB", remoteFull, false, 0L, "تراجع تلقائي من ${initBufKb}KB إلى ${fallbackBufKb}KB (بث واحد مستقر)"))
             doFtpUploadPass(
-                working = firstRes,
+                working = firstRes.copy(ftpBufferKb = fallbackBufKb, ftpFallbackUsed = true, errorMessage = null),
                 localFile = localFile,
                 remoteDir = dir,
                 remoteFull = remoteFull,
@@ -754,6 +785,7 @@ class Ps4SmartTransferEngine(
                 profile = profile,
                 settings = settings,
                 allowAppendResume = false,
+                bufferBytes = config.fallbackFtpBufferBytes,
                 pauseFlag = pauseFlag,
                 cancelFlag = cancelFlag,
                 onUpdate = onUpdate
@@ -764,6 +796,7 @@ class Ps4SmartTransferEngine(
             var deleted = false
             if (isTempStaging && localFile.exists()) {
                 deleted = runCatching { localFile.delete() }.getOrDefault(false)
+                runCatching { File(localFile.parentFile, "${localFile.name}.parts.json").delete() }
             }
             onLog(
                 Ps4LogEntry(
@@ -771,7 +804,8 @@ class Ps4SmartTransferEngine(
                     remoteFull,
                     true,
                     0L,
-                    "اكتمل الرفع (${FileManagerEngine.formatSize(total)})" + if (deleted) " • حُذف الملف المؤقت تلقائياً" else ""
+                    "اكتمل الرفع (${FileManagerEngine.formatSize(total)} • بفر ${finalJob.ftpBufferKb}KB)" +
+                        if (deleted) " • حُذف الملف المؤقت تلقائياً" else ""
                 )
             )
             return finalJob.copy(stagedFileDeleted = deleted, updatedAtMs = System.currentTimeMillis()).also(onUpdate)
@@ -791,6 +825,7 @@ class Ps4SmartTransferEngine(
         profile: Ps4DeviceProfile,
         settings: TransferSettings,
         allowAppendResume: Boolean,
+        bufferBytes: Int,
         pauseFlag: AtomicBoolean,
         cancelFlag: AtomicBoolean,
         onUpdate: (TransferJob) -> Unit
@@ -799,8 +834,9 @@ class Ps4SmartTransferEngine(
         val start = System.currentTimeMillis()
         val meter = SpeedMeter(total)
         val samples = ArrayDeque<Long>()
+        val safeBuf = bufferBytes.coerceIn(32 * 1024, 256 * 1024)
         return try {
-            ftp = openTunedFtp(profile)
+            ftp = openTunedFtp(profile, bufferBytes = safeBuf)
             runCatching { ftp.makeDirectory(remoteDir) }
 
             var offset = 0L
@@ -815,6 +851,7 @@ class Ps4SmartTransferEngine(
                 status = TransferJobStatus.UPLOADING,
                 bytesDone = offset,
                 totalBytes = total,
+                ftpBufferKb = safeBuf / 1024,
                 updatedAtMs = System.currentTimeMillis()
             )
             onUpdate(current)
@@ -829,7 +866,7 @@ class Ps4SmartTransferEngine(
             }
 
             var done = offset
-            BufferedInputStream(FileInputStream(localFile), 128 * 1024).use { src ->
+            BufferedInputStream(FileInputStream(localFile), safeBuf).use { src ->
                 if (offset > 0L) {
                     var toSkip = offset
                     while (toSkip > 0L) {
@@ -839,7 +876,7 @@ class Ps4SmartTransferEngine(
                     }
                 }
                 out.use { dst ->
-                    val buf = ByteArray(128 * 1024)
+                    val buf = ByteArray(safeBuf)
                     while (true) {
                         if (cancelFlag.get()) {
                             closeQuietly(ftp)
@@ -914,6 +951,28 @@ class Ps4SmartTransferEngine(
         val sleepMs = expectedElapsedMs - actualElapsedMs
         if (sleepMs in 1..400L) {
             runCatching { Thread.sleep(sleepMs) }
+        }
+    }
+
+    private fun loadDoneParts(metaFile: File, totalBytes: Long, segCount: Int): Set<Int> {
+        if (!metaFile.exists()) return emptySet()
+        return runCatching {
+            val o = JSONObject(metaFile.readText())
+            if (o.optLong("totalBytes") != totalBytes || o.optInt("segCount") != segCount) return emptySet()
+            val arr = o.optJSONArray("done") ?: return emptySet()
+            (0 until arr.length()).map { arr.optInt(it) }.toSet()
+        }.getOrDefault(emptySet())
+    }
+
+    private fun saveDoneParts(metaFile: File, totalBytes: Long, segCount: Int, done: Set<Int>) {
+        runCatching {
+            val arr = JSONArray()
+            done.sorted().forEach { arr.put(it) }
+            val obj = JSONObject()
+                .put("totalBytes", totalBytes)
+                .put("segCount", segCount)
+                .put("done", arr)
+            metaFile.writeText(obj.toString())
         }
     }
 

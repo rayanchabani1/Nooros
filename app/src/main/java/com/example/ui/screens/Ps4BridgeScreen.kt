@@ -116,6 +116,7 @@ import java.util.Locale
 
 private enum class Ps4Tab(val label: String) {
     DEVICES("الأجهزة"),
+    SOURCES("مصادر PKG"),
     QUEUE("الطابور الذكي"),
     PKG("PKG وPayload"),
     FTP("ملفات FTP"),
@@ -357,7 +358,7 @@ fun Ps4BridgeScreen(
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "رجوع")
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("جسر PS4 الذكي • 0.1.0", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("جسر PS4 الذكي • 0.1.1", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
                         text = activeProfile?.let { "${it.name} • ${it.hostIp}" }
                             ?: "أضف جهاز PS4 أو امسح الشبكة المحلية",
@@ -648,6 +649,15 @@ fun Ps4BridgeScreen(
                             }
                         }
                     }
+                }
+
+                Ps4Tab.SOURCES -> {
+                    PkgSourcesHubTab(
+                        queueController = queueController,
+                        activeProfile = activeProfile,
+                        onJumpToQueue = { activeTab = Ps4Tab.QUEUE },
+                        onNotify = onNotify
+                    )
                 }
 
                 Ps4Tab.QUEUE -> {

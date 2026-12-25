@@ -159,7 +159,7 @@ object FeatureCatalog {
         FeatureItem("f76", 76, FeaturePack.PRIVACY_ROOT, "سجل su حقيقي قابل للنسخ", "مخرجات exit code وstdout/stderr الفعلية بدون تمويه", true),
         FeatureItem("f77", 77, FeaturePack.PRIVACY_ROOT, "مؤقت أمان 15 ثانية", "تراجع تلقائي عند تعديل الكثافة أو حجم الخط", true),
         FeatureItem("f78", 78, FeaturePack.PRIVACY_ROOT, "زر التراجع الطارئ (Panic)", "استرجاع سريع لـ wm density reset والتراكبات", true),
-        FeatureItem("f79", 79, FeaturePack.PRIVACY_ROOT, "مولّد وحدة Magisk 0.1.0", "تصدير ZIP آمن لثيم وإقلاع وصوت عبر SAF", true, true),
+        FeatureItem("f79", 79, FeaturePack.PRIVACY_ROOT, "مولّد وحدة Magisk 0.1.1", "تصدير ZIP آمن لثيم وإقلاع وصوت عبر SAF", true, true),
         FeatureItem("f80", 80, FeaturePack.PRIVACY_ROOT, "فاحص Overlays وSystemUI", "إدارة التراكبات المتوافقة وإعادة تشغيل آمن", true),
 
         // ── Pack 9: العبادة وختمة القرآن والسنن (#81–#90) ──
@@ -184,7 +184,7 @@ object FeatureCatalog {
         FeatureItem("f97", 97, FeaturePack.FILES_MCP_PROD, "جسر الملفات ↔ MCP", "إرسال ملف نصي إلى MCP أو حفظ مخرجاته كملف محلي", true, true),
         FeatureItem("f98", 98, FeaturePack.FILES_MCP_PROD, "المذكرات السريعة المحلية", "حفظ وتعديل ومشاركة ملاحظاتك داخل Room", true),
         FeatureItem("f99", 99, FeaturePack.FILES_MCP_PROD, "مؤقت التركيز (Pomodoro)", "جلسات 15–60 دقيقة مرتبطة تلقائياً بوضع التركيز", true),
-        FeatureItem("f100", 100, FeaturePack.FILES_MCP_PROD, "فهرس التحديثات 0.1.0", "عرض تفصيلي لكل المزايا الجديدة وحالتها", true, true)
+        FeatureItem("f100", 100, FeaturePack.FILES_MCP_PROD, "فهرس التحديثات 0.1.1", "عرض تفصيلي لكل المزايا الجديدة وحالتها", true, true)
     )
 
     val defaultEnabledIds: Set<String> = allFeatures.filter { it.defaultEnabled }.map { it.id }.toSet()

@@ -346,7 +346,7 @@ fun VisualRootEngineScreen(
                     Column {
                         Text("محرك الروت البصري", style = MaterialTheme.typography.titleLarge)
                         Text(
-                            "NoorOS v0.1.0 · تغيير بصري حقيقي عبر su (uid=0)",
+                            "NoorOS v0.1.1 · تغيير بصري حقيقي عبر su (uid=0)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1070,7 +1070,7 @@ fun VisualRootEngineScreen(
                                             verticalArrangement = Arrangement.spacedBy(4.dp)
                                         ) {
                                             Text("المحتويات المُضمّنة:", style = MaterialTheme.typography.labelLarge)
-                                            Text("• module.prop (nooros_visual_theme v0.1.0)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text("• module.prop (nooros_visual_theme v0.1.1)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             Text("• المسار المفحوص للإقلاع: $detectedBootPath", style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMono), color = primary)
                                             Text("• post-fs-data.sh & service.sh & customize.sh", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             Text("• قالب bootanimation.zip أو ملفك المخصص", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1100,7 +1100,7 @@ fun VisualRootEngineScreen(
                                     }
 
                                     Button(
-                                        onClick = { exportModuleLauncher.launch("nooros-visual-v0.1.0.zip") },
+                                        onClick = { exportModuleLauncher.launch("nooros-visual-v0.1.1.zip") },
                                         enabled = !busy,
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier.fillMaxWidth().height(48.dp).testTag("export_magisk_module_button")

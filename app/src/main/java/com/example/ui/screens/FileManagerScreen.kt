@@ -310,7 +310,7 @@ fun FileManagerScreen(
                     Column {
                         Text("مدير الملفات المتطور", style = MaterialTheme.typography.titleLarge)
                         Text(
-                            "NoorOS v0.1.3 · آمن بدون أذونات تخزين واسعة",
+                            "NoorOS v0.1.4 · آمن بدون أذونات تخزين واسعة",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

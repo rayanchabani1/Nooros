@@ -340,13 +340,7 @@ object VisualRootEngine {
         pack: NoorThemePack,
         availableOverlays: List<RroOverlayItem>
     ): ThemeSyncReport {
-        val accentHex = when (pack) {
-            NoorThemePack.OLED_GOLD -> "d4af6a"
-            NoorThemePack.NIGHT_EMERALD -> "34d399"
-            NoorThemePack.HIGH_CONTRAST_MONO -> "e5e7eb"
-            NoorThemePack.MIDNIGHT_SAPPHIRE -> "60a5fa"
-            NoorThemePack.WARM_AMBER -> "f59e0b"
-        }
+        val accentHex = pack.accentHex
         val prevJson = RootBridgeManager.executeLoggedCommand("settings get secure theme_customization_overlay_packages")
         if (prevJson.success && prevJson.stdout.isNotBlank() && prevJson.stdout != "null") {
             backupStore.saveOriginalSettingIfUnset("theme_customization_overlay_packages", prevJson.stdout.trim())
@@ -360,13 +354,7 @@ object VisualRootEngine {
         val jsonRes = RootBridgeManager.executeLoggedCommand("settings put secure theme_customization_overlay_packages $monetJson")
 
         // Try enabling matching dark/theme overlays actually present on this device
-        val packKeywords = when (pack) {
-            NoorThemePack.OLED_GOLD -> listOf("gold", "amber", "sand", "black", "oled", "dark")
-            NoorThemePack.NIGHT_EMERALD -> listOf("emerald", "green", "teal", "black", "oled", "dark")
-            NoorThemePack.HIGH_CONTRAST_MONO -> listOf("mono", "gray", "grey", "black", "oled", "dark")
-            NoorThemePack.MIDNIGHT_SAPPHIRE -> listOf("blue", "sapphire", "navy", "cyan", "black", "oled", "dark")
-            NoorThemePack.WARM_AMBER -> listOf("amber", "orange", "gold", "warm", "black", "oled", "dark")
-        }
+        val packKeywords = pack.overlayKeywords
         val candidates = availableOverlays.filter { item ->
             item.state == OverlayState.DISABLED &&
                 packKeywords.any { kw -> item.packageName.lowercase(Locale.US).contains(kw) }

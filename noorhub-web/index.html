@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self';" />
+  <title>NoorHub Web • 0.1.4</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="xmb-wave" id="xmbWave" aria-hidden="true"></div>
+
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-dot" aria-hidden="true"></div>
+      <div>
+        <h1>NoorHub Web <span class="badge ltr">v0.1.4</span></h1>
+        <p class="subtitle">واجهة PlayStation XMB على OLED • بدون طلبات خارجية أو CORS</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="oledSaverBtn" class="pill-btn" aria-pressed="false">توفير OLED: مطفأ</button>
+    </div>
+  </header>
+
+  <nav class="xmb-ribbon" aria-label="أقسام NoorHub">
+    <button type="button" class="xmb-tab active" data-tab="compat">التوافق (14.00)</button>
+    <button type="button" class="xmb-tab" data-tab="safety">الأمان والجاهزية</button>
+    <button type="button" class="xmb-tab" data-tab="cli">أوامر Linux / Win</button>
+    <button type="button" class="xmb-tab" data-tab="session">الجلسة وQR المزدوج</button>
+    <button type="button" class="xmb-tab" data-tab="companion">Companion</button>
+    <button type="button" class="xmb-tab" data-tab="profiles">البروفايلات والتقرير</button>
+    <button type="button" class="xmb-tab" data-tab="themes">المظهر (20)</button>
+  </nav>
+
+  <main class="container">
+    <!-- Notice bar -->
+    <section class="notice-card" role="note">
+      <strong>ضابط الصدق الهندسي والأمان:</strong>
+      لا يحتوي هذا الموقع على أي روابط استغلال أو كسر حماية تلقائي من المتصفح، ولا يعدّل إعدادات Sony الأصلية (<span class="ltr">SceShellUI</span>).
+      جميع الحسابات وتوليد <span class="ltr">QR</span> و<span class="ltr">SHA-256</span> تعمل محلياً 100% داخل متصفحك.
+    </section>
+
+    <!-- TAB 1: Firmware Compatibility Matrix up to 14.00 -->
+    <section class="tab-panel active" id="tab-compat">
+      <div class="card">
+        <div class="card-head">
+          <h2>مصفوفة توافق PS4 حتى الإصدار <span class="ltr">14.00</span></h2>
+          <span class="chip chip-ok" id="selectedFwBadge"><span class="ltr">FW 11.00</span></span>
+        </div>
+        <div class="field-row">
+          <label for="fwSelect">اختر إصدار النظام:</label>
+          <select id="fwSelect" class="ltr"></select>
+        </div>
+        <div id="fwDetailBox" class="detail-box"></div>
+      </div>
+
+      <div class="card">
+        <h3>جدول التوافق الصريح</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الإصدار</th>
+                <th>الحالة التقنية</th>
+                <th>منافذ LAN المعتادة</th>
+                <th>ملاحظة صريحة</th>
+              </tr>
+            </thead>
+            <tbody id="compatTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Triple Port Safety Checker & Readiness Calculator -->
+    <section class="tab-panel" id="tab-safety">
+      <div class="card highlight-danger">
+        <h2>قفل الأمان الثلاثي (<span class="ltr">9090 / 9020 / 9021</span>)</h2>
+        <p class="muted">يمنع إرسال طلبات <span class="ltr">PKG JSON</span> إلى منافذ تحميل البايلود الخام لتفادي <span class="ltr">Warning: Invalid payload format</span>.</p>
+        <div class="grid-2">
+          <label class="field">
+            <span>المنفذ المستهدف</span>
+            <select id="safetyPort" class="ltr">
+              <option value="2121">2121 (FTP / ftpsrv)</option>
+              <option value="12800">12800 (Remote PKG API)</option>
+              <option value="9090">9090 (GoldHEN BinLoader)</option>
+              <option value="9021">9021 (elfldr)</option>
+              <option value="9020">9020 (elfldr alt)</option>
+              <option value="8080">8080 (websrv)</option>
+              <option value="9095">9095 (NoorOS Companion)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>نوع البيانات</span>
+            <select id="safetyPayloadType">
+              <option value="bin_elf">ملف Payload خام (.bin / .elf)</option>
+              <option value="pkg_json">طلب Remote PKG (JSON)</option>
+              <option value="pkg_file">ملف حزمة (.pkg)</option>
+              <option value="http_get">فتح واجهة ويب (HTTP GET)</option>
+              <option value="status_read">قراءة حالة JSON</option>
+            </select>
+          </label>
+        </div>
+        <button type="button" id="checkSafetyBtn" class="btn-primary">فحص الأمان الآن</button>
+        <div id="safetyResult" class="result-box" role="status"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>حاسبة جاهزية الاتصال التفاعلية (<span class="ltr">0–100</span>)</h2>
+          <span class="chip" id="readinessScoreBadge"><span class="ltr">0 / 100</span></span>
+        </div>
+        <div class="progress-track"><div id="readinessBar" class="progress-fill"></div></div>
+        <p id="readinessGrade" class="muted"></p>
+        <div class="check-grid" id="readinessChecklist">
+          <label class="check-item"><input type="checkbox" data-pts="15" checked /> الهاتف/الحاسوب وPS4 على نفس الشبكة المحلية (Subnet)</label>
+          <label class="check-item"><input type="checkbox" data-pts="20" checked /> منفذ FTP / ftpsrv (<span class="ltr">2121</span>) مفتوح</label>
+          <label class="check-item"><input type="checkbox" data-pts="15" /> منفذ RPI (<span class="ltr">12800</span>) مفتوح للنقل المباشر</label>
+          <label class="check-item"><input type="checkbox" data-pts="20" /> منفذ Payload (<span class="ltr">9090 / 9021</span>) مفتوح</label>
+          <label class="check-item"><input type="checkbox" data-pts="10" /> خادم <span class="ltr">websrv :8080</span> جاهز</label>
+          <label class="check-item"><input type="checkbox" data-pts="10" /> <span class="ltr">NoorOS Companion :9095</span> قيد التشغيل</label>
+          <label class="check-item"><input type="checkbox" data-pts="10" /> تم التحقق من بصمة <span class="ltr">SHA-256</span> وتوافق الإصدار</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Linux & Windows PowerShell Command Generator -->
+    <section class="tab-panel" id="tab-cli">
+      <div class="card">
+        <div class="card-head">
+          <h2>مولّد أوامر <span class="ltr">Linux / Windows PowerShell</span></h2>
+          <div class="seg-row">
+            <button type="button" class="pill-btn active" data-os="linux" id="osLinuxBtn">Linux / Termux</button>
+            <button type="button" class="pill-btn" data-os="windows" id="osWinBtn">Windows PowerShell</button>
+          </div>
+        </div>
+        <div class="grid-3">
+          <label class="field">
+            <span>عنوان PS4 IP</span>
+            <input type="text" id="cliIp" class="ltr" value="192.168.1.50" placeholder="192.168.1.50" />
+          </label>
+          <label class="field">
+            <span>اسم ملف Companion</span>
+            <input type="text" id="cliFile" class="ltr" value="nooros_companion.bin" />
+          </label>
+          <label class="field">
+            <span>منفذ الخادم المحلي البديل</span>
+            <input type="number" id="cliPort" class="ltr" value="8080" min="1024" max="65535" />
+          </label>
+        </div>
+        <div id="cliCommandsList" class="stack"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Temporary Session (/data/noorhub/) + Local SHA-256 + Dual QR -->
+    <section class="tab-panel" id="tab-session">
+      <div class="card">
+        <h2>توليد الجلسة المؤقتة (<span class="ltr">/data/noorhub/</span>) وبصمة <span class="ltr">SHA-256</span></h2>
+        <p class="muted">توليد <span class="ltr">index.html</span> داكن بنمط إعدادات PS4 + <span class="ltr">config.json</span> خالٍ تماماً من كلمات السر للرفع اليدوي عبر FTP.</p>
+        <div class="grid-3">
+          <label class="field">
+            <span>اسم الجهاز</span>
+            <input type="text" id="sessName" value="PS4 Slim" />
+          </label>
+          <label class="field">
+            <span>موديل PS4</span>
+            <select id="sessModel" class="ltr">
+              <option value="fat">PS4 Fat (CUH-10xx/12xx)</option>
+              <option value="slim" selected>PS4 Slim (CUH-20xx/22xx)</option>
+              <option value="pro">PS4 Pro (CUH-70xx/72xx)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>المكدّس المفضّل</span>
+            <select id="sessStack" class="ltr">
+              <option value="AUTO_HYBRID">AUTO_HYBRID</option>
+              <option value="OPEN_SOURCE_STACK">OPEN_SOURCE_STACK</option>
+              <option value="GOLDHEN">GOLDHEN</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="field">
+            <span>IP الكونسول</span>
+            <input type="text" id="sessIp" class="ltr" value="192.168.1.50" />
+          </label>
+          <label class="field">
+            <span>منفذ <span class="ltr">websrv</span></span>
+            <input type="number" id="sessWebPort" class="ltr" value="8080" min="1" max="65535" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="genSessionBtn" class="btn-primary">توليد الملفات + SHA-256</button>
+          <button type="button" id="dlHtmlBtn" class="btn-ghost">تنزيل index.html</button>
+          <button type="button" id="dlCfgBtn" class="btn-ghost">تنزيل config.json</button>
+        </div>
+        <div id="sessionHashes" class="code-box ltr"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>مولّد QR المزدوج (محلي 100% — SVG بدون إنترنت)</h2>
+          <div class="seg-row">
+            <button type="button" class="pill-btn active" id="qrWebSrvBtn">websrv :8080</button>
+            <button type="button" class="pill-btn" id="qrBrowserBtn">متصفح / صفحة محلية</button>
+          </div>
+        </div>
+        <div class="qr-layout">
+          <div id="qrSvgWrap" class="qr-box" aria-label="رمز QR مزدوج"></div>
+          <div class="qr-meta">
+            <p class="muted" id="qrHint"></p>
+            <div class="code-box ltr" id="qrUrlText"></div>
+            <button type="button" id="copyQrUrlBtn" class="btn-ghost">نسخ الرابط</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ps4-payload-companion Manual SHA-256 & Releases -->
+    <section class="tab-panel" id="tab-companion">
+      <div class="card">
+        <h2>ربط مستودع <span class="ltr">ps4-payload-companion</span> (<span class="ltr">rayanchabani1</span>)</h2>
+        <p class="muted">عرض يدوي بدون استدعاءات API قد تتعثر بسبب CORS أو حدود GitHub Rate Limit.</p>
+        <div class="grid-2">
+          <label class="field">
+            <span>اسم المستودع (اختياري للتخصيص)</span>
+            <input type="text" id="repoNameInput" class="ltr" value="ps4-payload-companion" />
+          </label>
+          <label class="field">
+            <span>وضع البناء في آخر تشغيل</span>
+            <select id="ciModeSelect" class="ltr">
+              <option value="smoke-test">smoke-test (فحص آمن فقط)</option>
+              <option value="PS4_PAYLOAD_SDK">PS4_PAYLOAD_SDK</option>
+              <option value="OO_PS4_TOOLCHAIN">OO_PS4_TOOLCHAIN</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>ألصق بصمة <span class="ltr">SHA-256</span> من Artifact (<span class="ltr">nooros_companion.bin.sha256</span>)</span>
+          <input type="text" id="expectedShaInput" class="ltr" placeholder="e3b0c44298fc1c149afbf4c8996fb924..." />
+        </label>
+        <label class="field">
+          <span>ألصق البصمة المحسوبة محلياً للمطابقة</span>
+          <input type="text" id="actualShaInput" class="ltr" placeholder="أعد الحساب بـ sha256sum أو PowerShell" />
+        </label>
+        <div class="btn-row">
+          <button type="button" id="verifyShaBtn" class="btn-primary">مطابقة البصمتين</button>
+          <a id="actionsLink" class="btn-ghost" target="_blank" rel="noopener noreferrer">فتح GitHub Actions</a>
+          <a id="releasesLink" class="btn-ghost" target="_blank" rel="noopener noreferrer">فتح Releases</a>
+        </div>
+        <div id="shaCompareResult" class="result-box"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: LocalStorage Profiles & Diagnostics Export -->
+    <section class="tab-panel" id="tab-profiles">
+      <div class="card">
+        <h2>بروفايلات الأجهزة المحلية (بدون كلمات سر — <span class="ltr">localStorage</span>)</h2>
+        <div class="grid-3">
+          <label class="field">
+            <span>الاسم</span>
+            <input type="text" id="profName" placeholder="PS4 غرفة الجلوس" />
+          </label>
+          <label class="field">
+            <span>عنوان IP</span>
+            <input type="text" id="profIp" class="ltr" placeholder="192.168.1.50" />
+          </label>
+          <label class="field">
+            <span>الإصدار المرجعي</span>
+            <input type="text" id="profFw" class="ltr" placeholder="11.00" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="saveProfileBtn" class="btn-primary">حفظ البروفايل</button>
+          <button type="button" id="clearProfilesBtn" class="btn-ghost">مسح الكل</button>
+        </div>
+        <div id="profilesList" class="stack"></div>
+      </div>
+
+      <div class="card">
+        <h2>تصدير تقرير تشخيصي (<span class="ltr">TXT / JSON</span> — بدون أسرار)</h2>
+        <div class="btn-row">
+          <button type="button" id="genDiagBtn" class="btn-primary">تحديث التقرير</button>
+          <button type="button" id="copyDiagTxtBtn" class="btn-ghost">نسخ TXT</button>
+          <button type="button" id="dlDiagJsonBtn" class="btn-ghost">تنزيل JSON</button>
+        </div>
+        <pre id="diagPreview" class="code-box ltr"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 7: 20 Pure-OLED Themes -->
+    <section class="tab-panel" id="tab-themes">
+      <div class="card">
+        <div class="card-head">
+          <h2>20 شكلاً ومظهراً نقياً (<span class="ltr">OLED</span>)</h2>
+          <span class="chip" id="activeThemeBadge">كوبالت XMB</span>
+        </div>
+        <p class="muted">نفس الـ 20 مظهراً الموجودة داخل إعدادات تطبيق NoorOS Android — تُحفظ محلياً في المتصفح بدون أي إنترنت.</p>
+        <div id="themeGrid" class="theme-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>NoorHub Web <span class="ltr">v0.1.4</span> • <span class="ltr">github.com/rayanchabani1</span> • بدون كسر حماية أو تتبع أو طلبات خارجية</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="sha256.js"></script>
+  <script src="qr.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

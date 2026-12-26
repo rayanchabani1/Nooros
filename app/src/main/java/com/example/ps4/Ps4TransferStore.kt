@@ -181,7 +181,7 @@ class Ps4TransferStore(context: Context) {
             }
             return JSONObject()
                 .put("format", "nooros-ps4-profiles")
-                .put("version", "0.1.3")
+                .put("version", "0.1.4")
                 .put("profiles", arr)
                 .toString(2)
         }

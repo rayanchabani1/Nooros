@@ -233,54 +233,78 @@ fun SettingsScreen(
                     SettingsTab.APPEARANCE -> {
                         item {
                             SectionHeader(
-                                title = "حزم الألوان النقية (OLED)",
-                                subtitle = "تبديل فوري بدون خلفيات ثقيلة لتوفير البطارية"
+                                title = "20 شكلاً ومظهراً نقياً (OLED)",
+                                subtitle = "تبديل فوري من الإعدادات بدون خلفيات ثقيلة لتوفير البطارية"
                             )
                         }
-                        items(NoorThemePack.entries) { pack ->
-                            val selected = state.settings.themePack == pack
-                            OledCard(
-                                highlighted = selected,
-                                onClick = { onSelectTheme(pack) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("theme_pack_${pack.id}")
+                        items(NoorThemePack.entries.chunked(2)) { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                        Box(
+                                pair.forEach { pack ->
+                                    val selected = state.settings.themePack == pack
+                                    OledCard(
+                                        highlighted = selected,
+                                        onClick = { onSelectTheme(pack) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("theme_pack_${pack.id}")
+                                    ) {
+                                        Column(
                                             modifier = Modifier
-                                                .size(38.dp)
-                                                .clip(CircleShape)
-                                                .background(pack.swatchPrimary)
-                                        )
-                                        Spacer(modifier = Modifier.width(12.dp))
-                                        Column {
+                                                .fillMaxWidth()
+                                                .padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Row(
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(26.dp)
+                                                            .clip(CircleShape)
+                                                            .background(pack.swatchPrimary)
+                                                    )
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(16.dp)
+                                                            .clip(CircleShape)
+                                                            .background(pack.swatchContainer)
+                                                    )
+                                                }
+                                                if (selected) {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.CheckCircle,
+                                                        contentDescription = "مفعّل",
+                                                        tint = pack.swatchPrimary,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            }
                                             Text(
                                                 text = pack.arabicName,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1
                                             )
                                             Text(
                                                 text = pack.subtitle,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1
                                             )
                                         }
                                     }
-                                    if (selected) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.CheckCircle,
-                                            contentDescription = "مفعّل",
-                                            tint = primary
-                                        )
-                                    }
+                                }
+                                if (pair.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
                                 }
                             }
                         }
@@ -868,7 +892,7 @@ fun SettingsScreen(
                                         "حالة اللانشر الافتراضي",
                                         if (health?.isDefaultLauncher == true) "مفعّل كرئيسية" else "تطبيق عادي حالياً"
                                     )
-                                    HealthMetricRow("الإصدار", "0.1.3")
+                                    HealthMetricRow("الإصدار", "0.1.4")
                                 }
                             }
                         }

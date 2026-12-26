@@ -91,7 +91,7 @@ class PkgSourcesClient(
             val req = Request.Builder()
                 .url(url)
                 .header("Accept", "application/json, text/plain")
-                .header("User-Agent", "NoorOS/0.1.3")
+                .header("User-Agent", "NoorOS/0.1.4")
                 .build()
             feedClient.newCall(req).execute().use { res ->
                 if (!res.isSuccessful) {
@@ -274,7 +274,7 @@ class PkgSourcesClient(
                 val headReq = Request.Builder()
                     .url(currentUrl)
                     .head()
-                    .header("User-Agent", "NoorOS/0.1.3")
+                    .header("User-Agent", "NoorOS/0.1.4")
                     .build()
                 var usedFallbackGet = false
                 val response = noRedirectClient.newCall(headReq).execute()
@@ -314,7 +314,7 @@ class PkgSourcesClient(
                     val getReq = Request.Builder()
                         .url(currentUrl)
                         .header("Range", "bytes=0-0")
-                        .header("User-Agent", "NoorOS/0.1.3")
+                        .header("User-Agent", "NoorOS/0.1.4")
                         .build()
                     noRedirectClient.newCall(getReq).execute().use { res ->
                         lastCode = res.code
@@ -413,7 +413,7 @@ class PkgSourcesClient(
     }
 
     fun formatDiagnosticReport(item: PkgCatalogItem, check: PkgUrlCheckResult? = null): String = buildString {
-        appendLine("=== NoorOS v0.1.3 PKG Link Diagnostics ===")
+        appendLine("=== NoorOS v0.1.4 PKG Link Diagnostics ===")
         appendLine("Title: ${item.title}")
         if (item.titleId.isNotBlank()) appendLine("TitleID: ${item.titleId}")
         appendLine("Region: ${item.region.code}")

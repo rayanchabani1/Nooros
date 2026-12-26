@@ -360,7 +360,7 @@ fun Ps4BridgeScreen(
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "رجوع")
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("جسر PS4 الذكي • 0.1.3", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("جسر PS4 الذكي • 0.1.4", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
                         text = activeProfile?.let { "${it.name} • ${it.hostIp}" }
                             ?: "أضف جهاز PS4 أو امسح الشبكة المحلية",

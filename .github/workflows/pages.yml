@@ -1,0 +1,54 @@
+name: Deploy NoorHub Web (GitHub Pages)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "noorhub-web/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  verify-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify NoorHub Web v0.1.4 static assets
+        run: |
+          for f in index.html styles.css app.js qr.js sha256.js; do
+            if [ ! -s "noorhub-web/$f" ]; then
+              echo "::error::Missing or empty required file: noorhub-web/$f"
+              exit 1
+            fi
+          done
+          touch noorhub-web/.nojekyll
+          echo "NoorHub Web v0.1.4 assets verified and ready for GitHub Pages."
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: noorhub-web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

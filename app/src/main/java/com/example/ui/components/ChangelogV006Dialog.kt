@@ -36,7 +36,16 @@ private data class IdeaGroup(
 
 private val v006IdeaGroups = listOf(
     IdeaGroup(
-        title = "1. جديد الإصدار 0.1.3 (NoorHub الموحّد • 6 قدرات ذكية جديدة)",
+        title = "1. جديد الإصدار 0.1.4 (20 شكلاً OLED + NoorHub Web)",
+        items = listOf(
+            "إضافة 15 مظهراً جديداً نقياً (الإجمالي 20 شكلاً ومظهراً مختلفاً) في شبكة بصرية داخل الإعدادات بتبديل فوري وبدون خلفيات ثقيلة",
+            "بناء موقع NoorHub Web 0.1.4 المستقل بـ HTML/CSS/JS نقي بدون مكتبات خارجية أو طلبات CORS للنشر على GitHub Pages",
+            "مولّد QR مزدوج وبصمة SHA-256 محلية 100% بدون إنترنت، وحاسبة جاهزية الاتصال (0–100)، ومصفوفة توافق صريحة حتى 14.00",
+            "مولّد أوامر Linux وWindows PowerShell، وفاحص أمان ثلاثي يمنع PKG JSON على 9090/9020/9021"
+        )
+    ),
+    IdeaGroup(
+        title = "2. الإصدار 0.1.3 (NoorHub الموحّد • 6 قدرات ذكية جديدة)",
         items = listOf(
             "فصل محرك الفحص (NoorHubProbe) وإدارة الجلسة (NoorHubSessionManager) مع توحيد StateFlow بين /noorhub و/ps4",
             "تقييم صحة الاتصال الذكي ودرجة الجاهزية (0–100) مع Triple TCP Ping وحساب jitter",
@@ -122,12 +131,12 @@ fun ChangelogV006Dialog(onDismiss: () -> Unit) {
                 }
                 Column {
                     Text(
-                        text = "الجديد في NoorOS 0.1.3",
+                        text = "الجديد في NoorOS 0.1.4",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "NoorHub • NoorHubProbe • QR مزدوج • 9095 • CI SDK",
+                        text = "20 شكل OLED • NoorHub Web • QR محلي • 14.00",
                         style = MaterialTheme.typography.labelSmall,
                         color = primary
                     )

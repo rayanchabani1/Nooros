@@ -304,7 +304,7 @@ class NoorHubProbe(private val context: Context) {
         report: NoorHubCapabilityReport?,
         readiness: NoorHubReadinessScore = computeReadinessScore(report)
     ): String = buildString {
-        appendLine("=== NoorOS v0.1.3 — NoorHub Diagnostics (GitHub Issue Ready) ===")
+        appendLine("=== NoorOS v0.1.4 — NoorHub Diagnostics (GitHub Issue Ready) ===")
         appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) | ${Build.MANUFACTURER} ${Build.MODEL}")
         appendLine("Device: ${profile.name} (${meta.model.arabicLabel} / ${meta.model.codeLabel})")
         if (meta.firmwareNote.isNotBlank()) appendLine("FW Ref: ${meta.firmwareNote}")
@@ -349,8 +349,8 @@ class NoorHubProbe(private val context: Context) {
         }
         return JSONObject()
             .put("schema", "noorhub.diagnostics.v1")
-            .put("appVersion", "0.1.3")
-            .put("versionCode", 13)
+            .put("appVersion", "0.1.4")
+            .put("versionCode", 14)
             .put("androidApi", Build.VERSION.SDK_INT)
             .put("deviceModel", "${Build.MANUFACTURER} ${Build.MODEL}")
             .put("consoleName", profile.name)

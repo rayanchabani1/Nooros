@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Security
@@ -83,6 +84,7 @@ import com.example.ps4.NoorHubCatalog
 import com.example.ps4.NoorHubConsoleModel
 import com.example.ps4.NoorHubDeviceMeta
 import com.example.ps4.NoorHubHtmlGenerator
+import com.example.ps4.NoorHubLocalWebServer
 import com.example.ps4.NoorHubSessionDuration
 import com.example.ps4.NoorHubStackMode
 import com.example.ps4.NoorHubWebBookmark
@@ -159,6 +161,8 @@ fun NoorHubScreen(
     var browserBookmark by remember { mutableStateOf<NoorHubWebBookmark?>(null) }
     var previewHtml by remember { mutableStateOf<String?>(null) }
     var diagDialogPair by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var showWebRunner by remember { mutableStateOf(false) }
+    val webServerState by NoorHubLocalWebServer.state.collectAsStateWithLifecycle()
     var firmwareDraft by remember(activeMeta?.profileId) { mutableStateOf(activeMeta?.firmwareNote.orEmpty()) }
     var batchScanSummary by remember { mutableStateOf<String?>(null) }
 
@@ -268,7 +272,7 @@ fun NoorHubScreen(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "NoorHub • 0.1.3",
+                        "NoorHub • 0.1.4",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = primary
@@ -285,6 +289,13 @@ fun NoorHubScreen(
                 if (busy) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
+                }
+                IconButton(onClick = { showWebRunner = true }, modifier = Modifier.testTag("noorhub_open_web_runner")) {
+                    Icon(
+                        Icons.Outlined.Public,
+                        contentDescription = "تشغيل موقع NoorHub Web",
+                        tint = if (webServerState.running && webServerState.lanVisible) primary else MaterialTheme.colorScheme.onSurface
+                    )
                 }
                 IconButton(onClick = { runProbeNow() }, enabled = activeProfile != null && !busy) {
                     Icon(Icons.Outlined.Refresh, contentDescription = "فحص سريع", tint = primary)
@@ -303,6 +314,40 @@ fun NoorHubScreen(
                     SystemControlsHelper.vibrateTick(context, strong = false)
                 }
             )
+
+            // Live LAN web server status strip
+            if (webServerState.running && webServerState.lanVisible) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = primary.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, primary.copy(alpha = 0.4f)),
+                    onClick = { showWebRunner = true },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            LtrContainer {
+                                Text(
+                                    "Web LAN: ${webServerState.lanUrl ?: webServerState.localUrl}",
+                                    style = TextStyle(fontFamily = JetBrainsMono, fontSize = 10.sp, color = primary),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        TextButton(onClick = {
+                            NoorHubLocalWebServer.stop()
+                            onNotify("تم إيقاف خادم Wi-Fi لموقع NoorHub Web")
+                        }) {
+                            Text("إيقاف", color = errorColor, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
 
             // Low battery warning banner
             if (lowBattery) {
@@ -382,6 +427,14 @@ fun NoorHubScreen(
                                     ) {
                                         Button(enabled = activeProfile != null && !busy, onClick = { runProbeNow() }) {
                                             Text("اتصال سريع وفحص")
+                                        }
+                                        OutlinedButton(
+                                            onClick = { showWebRunner = true },
+                                            modifier = Modifier.testTag("noorhub_launch_web_button")
+                                        ) {
+                                            Icon(Icons.Outlined.Public, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("تشغيل NoorHub Web")
                                         }
                                         OutlinedButton(enabled = profiles.isNotEmpty() && !busy, onClick = {
                                             scope.launch {
@@ -783,7 +836,7 @@ fun NoorHubScreen(
                                     Spacer(Modifier.width(4.dp))
                                     Text("تقرير Issues")
                                 }
-                                OutlinedButton(onClick = { exportBundleLauncher.launch("noorhub-bundle-v0.1.3.json") }) {
+                                OutlinedButton(onClick = { exportBundleLauncher.launch("noorhub-bundle-v0.1.4.json") }) {
                                     Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
                                     Text("تصدير الحزمة JSON")
@@ -942,8 +995,15 @@ fun NoorHubScreen(
                 clipboard.setText(AnnotatedString(selected))
                 onNotify("تم نسخ التقرير الجاهز لـ GitHub Issues")
             },
-            onExportJson = { exportDiagJsonLauncher.launch("noorhub-diagnostics-v0.1.3.json") },
+            onExportJson = { exportDiagJsonLauncher.launch("noorhub-diagnostics-v0.1.4.json") },
             onDismiss = { diagDialogPair = null }
+        )
+    }
+
+    if (showWebRunner) {
+        NoorHubWebRunnerDialog(
+            onNotify = onNotify,
+            onDismiss = { showWebRunner = false }
         )
     }
 }

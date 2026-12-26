@@ -156,7 +156,7 @@ fun ControlHubPage(
                         .testTag("open_changelog_badge")
                 ) {
                     Text(
-                        text = "v0.1.3",
+                        text = "v0.1.4",
                         style = MaterialTheme.typography.labelMedium,
                         color = primary,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -892,19 +892,19 @@ fun ControlHubPage(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "NoorOS Launcher · v0.1.3",
+                            text = "NoorOS Launcher · v0.1.4",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "NoorHub (XMB) · مصادر PKG · تسريع x4 · مدير ملفات · MCP HTTPS · ختمة القرآن",
+                            text = "20 شكل OLED · NoorHub · مصادر PKG · MCP HTTPS · ختمة القرآن",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "اضغط لعرض تفاصيل التحديث 0.1.3",
+                            text = "اضغط لعرض تفاصيل التحديث 0.1.4",
                             style = MaterialTheme.typography.labelSmall,
                             color = primary,
                             fontWeight = FontWeight.Bold

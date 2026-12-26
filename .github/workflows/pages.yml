@@ -30,7 +30,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify NoorHub Web v0.1.4 static assets
+      - name: Verify NoorHub Web v0.1.5 static assets
         run: |
           for f in index.html styles.css app.js qr.js sha256.js; do
             if [ ! -s "noorhub-web/$f" ]; then
@@ -39,7 +39,7 @@ jobs:
             fi
           done
           touch noorhub-web/.nojekyll
-          echo "NoorHub Web v0.1.4 assets verified and ready for GitHub Pages."
+          echo "NoorHub Web v0.1.5 assets verified and ready for GitHub Pages."
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

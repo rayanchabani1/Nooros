@@ -5,33 +5,67 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self';" />
-  <title>NoorHub Web • 0.1.4</title>
+  <title>NoorHub Web • 0.1.5</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="xmb-wave" id="xmbWave" aria-hidden="true"></div>
+  <div class="xmb-backdrop" aria-hidden="true">
+    <div class="xmb-wave xmb-wave-a"></div>
+    <div class="xmb-wave xmb-wave-b"></div>
+    <div class="xmb-ribbon-line"></div>
+  </div>
 
-  <header class="top-bar">
-    <div class="brand">
-      <div class="brand-dot" aria-hidden="true"></div>
-      <div>
-        <h1>NoorHub Web <span class="badge ltr">v0.1.4</span></h1>
-        <p class="subtitle">واجهة PlayStation XMB على OLED • بدون طلبات خارجية أو CORS</p>
+  <header class="hero-shell">
+    <div class="hero-card">
+      <div class="brand">
+        <div class="brand-orb" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2l8 4.5v11L12 22l-8-4.5v-11L12 2z"/><path d="M12 22V12"/><path d="M20 6.5L12 12 4 6.5"/></svg>
+        </div>
+        <div>
+          <h1>NoorHub Web <span class="badge ltr">v0.1.5</span></h1>
+          <p class="subtitle">واجهة PlayStation XMB سينمائية على OLED • تعمل 100% محلياً بدون طلبات خارجية أو حقن</p>
+        </div>
       </div>
-    </div>
-    <div class="top-actions">
-      <button type="button" id="oledSaverBtn" class="pill-btn" aria-pressed="false">توفير OLED: مطفأ</button>
+      <div class="top-actions">
+        <span id="xmbClock" class="clock-pill" aria-label="الوقت المحلي">--:--</span>
+        <button type="button" id="oledSaverBtn" class="pill-btn" aria-pressed="false">توفير OLED: مطفأ</button>
+      </div>
     </div>
   </header>
 
   <nav class="xmb-ribbon" aria-label="أقسام NoorHub">
-    <button type="button" class="xmb-tab active" data-tab="compat">التوافق (14.00)</button>
-    <button type="button" class="xmb-tab" data-tab="safety">الأمان والجاهزية</button>
-    <button type="button" class="xmb-tab" data-tab="cli">أوامر Linux / Win</button>
-    <button type="button" class="xmb-tab" data-tab="session">الجلسة وQR المزدوج</button>
-    <button type="button" class="xmb-tab" data-tab="companion">Companion</button>
-    <button type="button" class="xmb-tab" data-tab="profiles">البروفايلات والتقرير</button>
-    <button type="button" class="xmb-tab" data-tab="themes">المظهر (20)</button>
+    <button type="button" class="xmb-tab active" data-tab="compat">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+      <span>التوافق (14.00)</span>
+    </button>
+    <button type="button" class="xmb-tab" data-tab="safety">
+      <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span>الأمان والجاهزية</span>
+    </button>
+    <button type="button" class="xmb-tab" data-tab="cli">
+      <svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg>
+      <span>أوامر Linux / Win</span>
+    </button>
+    <button type="button" class="xmb-tab" data-tab="session">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v7h-6"/></svg>
+      <span>الجلسة وQR المزدوج</span>
+    </button>
+    <button type="button" class="xmb-tab" data-tab="companion">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-2.4 2.4-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21h-3.4v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06-2.4-2.4.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3v-3.4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06 2.4-2.4.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3h3.4v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06 2.4 2.4-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21v3.4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Companion</span>
+    </button>
+    <button type="button" class="xmb-tab" data-tab="profiles">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>البروفايلات والتقرير</span>
+    </button>
+    <button type="button" class="xmb-tab" data-tab="themes">
+      <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.3-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.2A3.8 3.8 0 0 0 21 10.6C21 6.4 17 3 12 3z"/><circle cx="8.5" cy="10.5" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="15.5" cy="10.5" r="1"/></svg>
+      <span>المظهر والإعدادات</span>
+    </button>
+    <a class="xmb-tab" href="https://rayanchabani1.github.io/rayanhub/" target="_blank" rel="noopener noreferrer" title="Companion web hub linked to my GitHub Pages project.">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
+      <span>RayanHub</span>
+    </a>
   </nav>
 
   <main class="container">
@@ -218,15 +252,22 @@
       </div>
     </section>
 
-    <!-- TAB 5: ps4-payload-companion Manual SHA-256 & Releases -->
+    <!-- TAB 5: Companion SHA-256 Verification (Configurable GitHub Owner/Repo) -->
     <section class="tab-panel" id="tab-companion">
       <div class="card">
-        <h2>ربط مستودع <span class="ltr">ps4-payload-companion</span> (<span class="ltr">rayanchabani1</span>)</h2>
-        <p class="muted">عرض يدوي بدون استدعاءات API قد تتعثر بسبب CORS أو حدود GitHub Rate Limit.</p>
-        <div class="grid-2">
+        <div class="card-head">
+          <h2>ربط مستودع <span class="ltr">Companion</span> (قابل للتخصيص)</h2>
+          <span class="chip ltr" id="companionRepoChip">غير محدّد</span>
+        </div>
+        <p class="muted">عرض يدوي بدون استدعاءات API قد تتعثر بسبب CORS. يمكنك تعيين اسم المستخدم واسم المستودع من تبويب «المظهر والإعدادات» أو مباشرة هنا.</p>
+        <div class="grid-3">
           <label class="field">
-            <span>اسم المستودع (اختياري للتخصيص)</span>
-            <input type="text" id="repoNameInput" class="ltr" value="ps4-payload-companion" />
+            <span>حساب GitHub (اختياري)</span>
+            <input type="text" id="ghOwnerInput" class="ltr" placeholder="username" />
+          </label>
+          <label class="field">
+            <span>اسم المستودع</span>
+            <input type="text" id="repoNameInput" class="ltr" placeholder="ps4-payload-companion" />
           </label>
           <label class="field">
             <span>وضع البناء في آخر تشغيل</span>
@@ -247,8 +288,8 @@
         </label>
         <div class="btn-row">
           <button type="button" id="verifyShaBtn" class="btn-primary">مطابقة البصمتين</button>
-          <a id="actionsLink" class="btn-ghost" target="_blank" rel="noopener noreferrer">فتح GitHub Actions</a>
-          <a id="releasesLink" class="btn-ghost" target="_blank" rel="noopener noreferrer">فتح Releases</a>
+          <a id="actionsLink" class="btn-ghost disabled" target="_blank" rel="noopener noreferrer">فتح GitHub Actions</a>
+          <a id="releasesLink" class="btn-ghost disabled" target="_blank" rel="noopener noreferrer">فتح Releases</a>
         </div>
         <div id="shaCompareResult" class="result-box"></div>
       </div>
@@ -290,8 +331,30 @@
       </div>
     </section>
 
-    <!-- TAB 7: 20 Pure-OLED Themes -->
+    <!-- TAB 7: 20 Pure-OLED Themes & Editable Repo Settings -->
     <section class="tab-panel" id="tab-themes">
+      <div class="card">
+        <div class="card-head">
+          <h2>إعدادات اسم المستودع والعرض (اختياري)</h2>
+          <span class="chip" id="settingsRepoBadge">بدون اسم ثابت</span>
+        </div>
+        <p class="muted">لا يوجد أي اسم مستودع مُضمّن مسبقاً؛ أدخل حسابك واسم المستودع ليظهرا في التذييل وروابط Companion (يُحفظان محلياً في المتصفح فقط).</p>
+        <div class="grid-2">
+          <label class="field">
+            <span>اسم المستخدم على GitHub</span>
+            <input type="text" id="cfgOwnerInput" class="ltr" placeholder="your-username" />
+          </label>
+          <label class="field">
+            <span>اسم المستودع</span>
+            <input type="text" id="cfgRepoInput" class="ltr" placeholder="your-repo" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="saveRepoCfgBtn" class="btn-primary">حفظ الإعدادات</button>
+          <button type="button" id="clearRepoCfgBtn" class="btn-ghost">مسح الاسم</button>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <h2>20 شكلاً ومظهراً نقياً (<span class="ltr">OLED</span>)</h2>
@@ -304,7 +367,7 @@
   </main>
 
   <footer class="footer">
-    <span>NoorHub Web <span class="ltr">v0.1.4</span> • <span class="ltr">github.com/rayanchabani1</span> • بدون كسر حماية أو تتبع أو طلبات خارجية</span>
+    <span id="footerText">NoorHub Web <span class="ltr">v0.1.5</span> • وضع محلي مستقل 100% • بدون كسر حماية أو تتبع أو طلبات خارجية</span>
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

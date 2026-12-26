@@ -272,7 +272,7 @@ fun NoorHubScreen(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "NoorHub • 0.1.4",
+                        "NoorHub • 0.1.5",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = primary
@@ -836,7 +836,7 @@ fun NoorHubScreen(
                                     Spacer(Modifier.width(4.dp))
                                     Text("تقرير Issues")
                                 }
-                                OutlinedButton(onClick = { exportBundleLauncher.launch("noorhub-bundle-v0.1.4.json") }) {
+                                OutlinedButton(onClick = { exportBundleLauncher.launch("noorhub-bundle-v0.1.5.json") }) {
                                     Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
                                     Text("تصدير الحزمة JSON")
@@ -995,7 +995,7 @@ fun NoorHubScreen(
                 clipboard.setText(AnnotatedString(selected))
                 onNotify("تم نسخ التقرير الجاهز لـ GitHub Issues")
             },
-            onExportJson = { exportDiagJsonLauncher.launch("noorhub-diagnostics-v0.1.4.json") },
+            onExportJson = { exportDiagJsonLauncher.launch("noorhub-diagnostics-v0.1.5.json") },
             onDismiss = { diagDialogPair = null }
         )
     }

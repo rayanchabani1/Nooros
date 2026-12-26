@@ -4,7 +4,7 @@
   var STORAGE_PROFILES = "noorhub_web_profiles_v1";
   var STORAGE_OLED = "noorhub_web_oled_saver";
   var STORAGE_THEME = "noorhub_web_theme_v1";
-  var GITHUB_USER = "rayanchabani1";
+  var STORAGE_REPO_CFG = "noorhub_web_repo_cfg_v1";
 
   var THEMES = [
     { id: "oled_gold", name: "OLED ذهبي", sub: "أسود نقي بلمسة ذهبية", p: "#d4af6a", c: "#3f2f12", s: "#080704" },
@@ -172,16 +172,23 @@
 
   // ── Tabs ──
   function initTabs() {
-    var tabs = document.querySelectorAll(".xmb-tab");
-    tabs.forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        var id = tab.getAttribute("data-tab");
-        tabs.forEach(function (t) { t.classList.toggle("active", t === tab); });
-        document.querySelectorAll(".tab-panel").forEach(function (p) {
-          p.classList.toggle("active", p.id === "tab-" + id);
+    var tabs = document.querySelectorAll(".xmb-tab[data-tab]");
+    var panels = document.querySelectorAll(".tab-panel");
+    for (var i = 0; i < tabs.length; i++) {
+      (function (tab) {
+        tab.addEventListener("click", function () {
+          var id = tab.getAttribute("data-tab");
+          for (var j = 0; j < tabs.length; j++) {
+            if (tabs[j] === tab) tabs[j].classList.add("active");
+            else tabs[j].classList.remove("active");
+          }
+          for (var k = 0; k < panels.length; k++) {
+            if (panels[k].id === "tab-" + id) panels[k].classList.add("active");
+            else panels[k].classList.remove("active");
+          }
         });
-      });
-    });
+      })(tabs[i]);
+    }
   }
 
   // ── Compatibility Matrix up to 14.00 ──
@@ -262,7 +269,9 @@
 
     function updateReadiness() {
       var total = 0;
-      checks.forEach(function (ch) { if (ch.checked) total += Number(ch.getAttribute("data-pts") || 0); });
+      for (var i = 0; i < checks.length; i++) {
+        if (checks[i].checked) total += Number(checks[i].getAttribute("data-pts") || 0);
+      }
       total = Math.min(100, Math.max(0, total));
       bar.style.width = total + "%";
       scoreBadge.innerHTML = '<span class="ltr">' + total + " / 100</span>";
@@ -271,7 +280,9 @@
         total >= 30 ? "التقييم: جزئي • راجع المنافذ" : "التقييم: منخفض • فعّل الخدمات الأساسية";
     }
 
-    checks.forEach(function (ch) { ch.addEventListener("change", updateReadiness); });
+    for (var j = 0; j < checks.length; j++) {
+      checks[j].addEventListener("change", updateReadiness);
+    }
     updateReadiness();
   }
 
@@ -337,12 +348,13 @@
           '<button type="button" class="pill-btn" data-copy-idx="' + idx + '">نسخ</button></div>' +
           '<pre class="cmd-pre">' + esc(c.cmd) + "</pre></div>";
       }).join("");
-      list.querySelectorAll("[data-copy-idx]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var item = cmds[Number(btn.getAttribute("data-copy-idx"))];
+      var copyBtns = list.querySelectorAll("[data-copy-idx]");
+      for (var ci = 0; ci < copyBtns.length; ci++) {
+        copyBtns[ci].addEventListener("click", function () {
+          var item = cmds[Number(this.getAttribute("data-copy-idx"))];
           if (item) copyText(item.cmd, "الأمر");
         });
-      });
+      }
     }
 
     osLinux.addEventListener("click", function () {
@@ -385,7 +397,7 @@
 
       var cfgObj = {
         schema: "noorhub.temp.session.v1",
-        appVersion: "0.1.4",
+        appVersion: "0.1.5",
         remoteDir: "/data/noorhub",
         deviceName: devName,
         model: model,
@@ -467,20 +479,92 @@
     buildArtifacts();
   }
 
-  // ── ps4-payload-companion SHA-256 Verification ──
-  function initCompanion() {
+  function sanitizeOwner(v) {
+    return String(v || "").trim().replace(/[^a-zA-Z0-9\-]/g, "");
+  }
+
+  function loadRepoCfg() {
+    try {
+      var raw = localStorage.getItem(STORAGE_REPO_CFG);
+      if (raw) {
+        var obj = JSON.parse(raw);
+        return {
+          owner: sanitizeOwner(obj && obj.owner),
+          repo: obj && obj.repo ? String(obj.repo).trim().replace(/[^a-zA-Z0-9._\-]/g, "") : ""
+        };
+      }
+    } catch (e) {}
+    return { owner: "", repo: "" };
+  }
+
+  function saveRepoCfg(owner, repo) {
+    var clean = {
+      owner: sanitizeOwner(owner),
+      repo: String(repo || "").trim().replace(/[^a-zA-Z0-9._\-]/g, "")
+    };
+    try { localStorage.setItem(STORAGE_REPO_CFG, JSON.stringify(clean)); } catch (e) {}
+    return clean;
+  }
+
+  function applyRepoCfgToUi(cfg) {
+    var owner = cfg.owner || "";
+    var repo = cfg.repo || "";
+    var hasBoth = owner.length > 0 && repo.length > 0;
+    var label = hasBoth ? (owner + "/" + repo) : (owner || "غير محدّد");
+
+    var chip = document.getElementById("companionRepoChip");
+    if (chip) chip.textContent = label;
+    var badge = document.getElementById("settingsRepoBadge");
+    if (badge) badge.textContent = hasBoth ? label : "بدون اسم ثابت";
+
+    var ghOwnerEl = document.getElementById("ghOwnerInput");
     var repoEl = document.getElementById("repoNameInput");
+    var cfgOwnerEl = document.getElementById("cfgOwnerInput");
+    var cfgRepoEl = document.getElementById("cfgRepoInput");
+    if (ghOwnerEl && ghOwnerEl.value !== owner) ghOwnerEl.value = owner;
+    if (repoEl && repoEl.value !== repo) repoEl.value = repo;
+    if (cfgOwnerEl && cfgOwnerEl.value !== owner) cfgOwnerEl.value = owner;
+    if (cfgRepoEl && cfgRepoEl.value !== repo) cfgRepoEl.value = repo;
+
     var actionsLink = document.getElementById("actionsLink");
     var releasesLink = document.getElementById("releasesLink");
+    if (actionsLink && releasesLink) {
+      if (hasBoth) {
+        actionsLink.href = "https://github.com/" + owner + "/" + repo + "/actions";
+        releasesLink.href = "https://github.com/" + owner + "/" + repo + "/releases";
+        actionsLink.classList.remove("disabled");
+        releasesLink.classList.remove("disabled");
+      } else {
+        actionsLink.removeAttribute("href");
+        releasesLink.removeAttribute("href");
+        actionsLink.classList.add("disabled");
+        releasesLink.classList.add("disabled");
+      }
+    }
+
+    var footer = document.getElementById("footerText");
+    if (footer) {
+      if (hasBoth) {
+        footer.innerHTML = 'NoorHub Web <span class="ltr">v0.1.5</span> • <span class="ltr">github.com/' +
+          esc(owner) + "/" + esc(repo) + "</span> • بدون كسر حماية أو تتبع أو طلبات خارجية";
+      } else {
+        footer.innerHTML = 'NoorHub Web <span class="ltr">v0.1.5</span> • وضع محلي مستقل 100% • بدون كسر حماية أو تتبع أو طلبات خارجية';
+      }
+    }
+  }
+
+  // ── Companion SHA-256 Verification (Zero hardcoded owner/repo) ──
+  function initCompanion() {
+    var ghOwnerEl = document.getElementById("ghOwnerInput");
+    var repoEl = document.getElementById("repoNameInput");
     var expectedEl = document.getElementById("expectedShaInput");
     var actualEl = document.getElementById("actualShaInput");
     var modeEl = document.getElementById("ciModeSelect");
     var out = document.getElementById("shaCompareResult");
 
-    function updateLinks() {
-      var repo = sanitizeRepo(repoEl.value);
-      actionsLink.href = "https://github.com/" + GITHUB_USER + "/" + repo + "/actions";
-      releasesLink.href = "https://github.com/" + GITHUB_USER + "/" + repo + "/releases";
+    function syncFromCompanion() {
+      var saved = saveRepoCfg(ghOwnerEl.value, repoEl.value);
+      applyRepoCfgToUi(saved);
     }
 
     document.getElementById("verifyShaBtn").addEventListener("click", function () {
@@ -500,8 +584,29 @@
       }
     });
 
-    repoEl.addEventListener("input", updateLinks);
-    updateLinks();
+    ghOwnerEl.addEventListener("input", syncFromCompanion);
+    repoEl.addEventListener("input", syncFromCompanion);
+
+    var cfgOwnerEl = document.getElementById("cfgOwnerInput");
+    var cfgRepoEl = document.getElementById("cfgRepoInput");
+    var saveBtn = document.getElementById("saveRepoCfgBtn");
+    var clearBtn = document.getElementById("clearRepoCfgBtn");
+    if (saveBtn) {
+      saveBtn.addEventListener("click", function () {
+        var saved = saveRepoCfg(cfgOwnerEl.value, cfgRepoEl.value);
+        applyRepoCfgToUi(saved);
+        toast(saved.owner && saved.repo ? "تم حفظ إعدادات المستودع محلياً" : "أدخل اسم المستخدم واسم المستودع لتفعيل الروابط");
+      });
+    }
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        var cleared = saveRepoCfg("", "");
+        applyRepoCfgToUi(cleared);
+        toast("تم مسح اسم المستودع");
+      });
+    }
+
+    applyRepoCfgToUi(loadRepoCfg());
   }
 
   // ── localStorage Password-Free Profiles + Diagnostics Export ──
@@ -537,29 +642,31 @@
           "</div></div>";
       }).join("");
 
-      listEl.querySelectorAll("[data-use-idx]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var p = arr[Number(btn.getAttribute("data-use-idx"))];
+      var useBtns = listEl.querySelectorAll("[data-use-idx]");
+      for (var u = 0; u < useBtns.length; u++) {
+        useBtns[u].addEventListener("click", function () {
+          var p = arr[Number(this.getAttribute("data-use-idx"))];
           if (!p) return;
           document.getElementById("cliIp").value = p.ip;
           document.getElementById("sessIp").value = p.ip;
           document.getElementById("sessName").value = p.name;
           toast("تم تحميل بروفايل " + p.name);
         });
-      });
-      listEl.querySelectorAll("[data-del-idx]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          arr.splice(Number(btn.getAttribute("data-del-idx")), 1);
+      }
+      var delBtns = listEl.querySelectorAll("[data-del-idx]");
+      for (var d = 0; d < delBtns.length; d++) {
+        delBtns[d].addEventListener("click", function () {
+          arr.splice(Number(this.getAttribute("data-del-idx")), 1);
           saveProfiles(arr);
           renderProfiles();
         });
-      });
+      }
     }
 
     function buildDiagObject() {
       return {
         schema: "noorhub.web.diagnostics.v1",
-        appVersion: "0.1.4",
+        appVersion: "0.1.5",
         githubAccount: GITHUB_USER,
         oledSaver: document.body.classList.contains("oled-saver"),
         selectedFw: (FW_MATRIX[Number(document.getElementById("fwSelect").value)] || FW_MATRIX[0]).fw,
@@ -605,7 +712,7 @@
     });
     document.getElementById("copyDiagTxtBtn").addEventListener("click", function () {
       var o = renderDiag();
-      var txt = "=== NoorHub Web v0.1.4 Diagnostics ===\n" +
+      var txt = "=== NoorHub Web v0.1.5 Diagnostics ===\n" +
         "FW: " + o.selectedFw + "\nIP: " + o.consoleIp + "\nReadiness: " + o.readinessText +
         "\nindex.html SHA-256: " + o.sessionHtmlSha256 +
         "\nconfig.json SHA-256: " + o.sessionCfgSha256 +
@@ -614,7 +721,7 @@
     });
     document.getElementById("dlDiagJsonBtn").addEventListener("click", function () {
       var o = renderDiag();
-      downloadFile("noorhub-web-diagnostics-v0.1.4.json", JSON.stringify(o, null, 2), "application/json;charset=utf-8");
+      downloadFile("noorhub-web-diagnostics-v0.1.5.json", JSON.stringify(o, null, 2), "application/json;charset=utf-8");
     });
 
     renderProfiles();
@@ -690,6 +797,20 @@
     applyTheme(saved);
   }
 
+  function initClock() {
+    var el = document.getElementById("xmbClock");
+    if (!el) return;
+    function tick() {
+      var d = new Date();
+      var hh = d.getHours();
+      var mm = d.getMinutes();
+      el.textContent = (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
+    }
+    tick();
+    setInterval(tick, 30000);
+  }
+
+  initClock();
   initOledSaver();
   initThemes();
   initTabs();

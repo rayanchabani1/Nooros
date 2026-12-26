@@ -35,13 +35,16 @@ import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -89,7 +92,10 @@ fun NoorHubWebRunnerDialog(
 
     var showQrPanel by remember { mutableStateOf(false) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    val githubPagesUrl = "https://rayanchabani1.github.io/noorhub-web/"
+    val prefs = remember(context) { context.getSharedPreferences("noorhub_web_prefs", android.content.Context.MODE_PRIVATE) }
+    var customPagesUrl by remember { mutableStateOf(prefs.getString("pages_url", "").orEmpty()) }
+    var showPagesDialog by remember { mutableStateOf(false) }
+    var pagesDraft by remember { mutableStateOf(customPagesUrl) }
 
     LaunchedEffect(Unit) {
         if (!serverState.running) {
@@ -131,7 +137,7 @@ fun NoorHubWebRunnerDialog(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "NoorHub Web • 0.1.4",
+                            "NoorHub Web • 0.1.5",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = primary
@@ -219,16 +225,12 @@ fun NoorHubWebRunnerDialog(
                     }
 
                     OutlinedButton(onClick = {
-                        clipboard.setText(AnnotatedString(githubPagesUrl))
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(githubPagesUrl)))
-                        }.onFailure {
-                            onNotify("نُسخ رابط GitHub Pages: $githubPagesUrl")
-                        }
+                        pagesDraft = customPagesUrl
+                        showPagesDialog = true
                     }) {
                         Icon(Icons.Outlined.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("GitHub Pages")
+                        Text("رابط GitHub")
                     }
 
                     if (serverState.running && serverState.lanVisible) {
@@ -342,9 +344,7 @@ fun NoorHubWebRunnerDialog(
                                             if (host == "127.0.0.1" || host == "localhost" || (liveLanIp != null && host == liveLanIp)) {
                                                 return false
                                             }
-                                            if (uri.scheme == "https" && host == "github.com" &&
-                                                uri.path.orEmpty().startsWith("/rayanchabani1")
-                                            ) {
+                                            if (uri.scheme == "https" && host == "github.com") {
                                                 runCatching {
                                                     ctx.startActivity(Intent(Intent.ACTION_VIEW, uri))
                                                 }
@@ -389,5 +389,56 @@ fun NoorHubWebRunnerDialog(
                 }
             }
         }
+    }
+
+    if (showPagesDialog) {
+        AlertDialog(
+            onDismissRequest = { showPagesDialog = false },
+            title = { Text("رابط GitHub Pages المخصّص") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "أدخل رابط صفحتك (HTTPS فقط) بدون أي اسم مستودع ثابت:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LtrContainer {
+                        OutlinedTextField(
+                            value = pagesDraft,
+                            onValueChange = { pagesDraft = it },
+                            label = { Text("https://username.github.io/repo/") },
+                            singleLine = true,
+                            textStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 12.sp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    val clean = pagesDraft.trim()
+                    if (clean.isNotEmpty() && !clean.startsWith("https://", ignoreCase = true)) {
+                        onNotify("الرابط يجب أن يبدأ بـ https://")
+                    } else {
+                        customPagesUrl = clean
+                        prefs.edit().putString("pages_url", clean).apply()
+                        showPagesDialog = false
+                        if (clean.isNotEmpty()) {
+                            clipboard.setText(AnnotatedString(clean))
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(clean)))
+                            }.onFailure {
+                                onNotify("تم حفظ ونسخ الرابط")
+                            }
+                        } else {
+                            onNotify("تم مسح الرابط")
+                        }
+                    }
+                }) { Text("حفظ وفتح") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPagesDialog = false }) { Text("إلغاء") }
+            }
+        )
     }
 }

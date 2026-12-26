@@ -36,7 +36,7 @@ data class NoorHubWebServerState(
 }
 
 /**
- * Zero-dependency local HTTP/1.1 static server for the bundled NoorHub Web v0.1.4 assets
+ * Zero-dependency local HTTP/1.1 static server for the bundled NoorHub Web v0.1.5 assets
  * (`app/src/main/assets/noorhub-web/`).
  *
  * Security guarantees:

@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.app.Activity
 import android.content.Intent
 import android.media.AudioManager
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Speed
@@ -156,7 +158,7 @@ fun ControlHubPage(
                         .testTag("open_changelog_badge")
                 ) {
                     Text(
-                        text = "v0.1.4",
+                        text = "v0.1.5",
                         style = MaterialTheme.typography.labelMedium,
                         color = primary,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -244,6 +246,58 @@ fun ControlHubPage(
                         )
                         Text(
                             text = "70 فكرة • فحص 7 منافذ • ps4-payload-dev • QR • جلسة مؤقتة (/data/noorhub/)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = primary)
+                }
+            }
+        }
+
+        // RayanHub Companion Web Hub (opens GitHub Pages URL directly)
+        item {
+            OledCard(
+                highlighted = true,
+                onClick = {
+                    val uri = Uri.parse("https://rayanchabani1.github.io/rayanhub/")
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    }.onFailure {
+                        onNotify("تعذّر فتح رابط RayanHub في المتصفح")
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("open_rayanhub_card")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = primary.copy(alpha = 0.22f),
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Public,
+                            contentDescription = "RayanHub",
+                            tint = primary,
+                            modifier = Modifier.padding(11.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "RayanHub",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Companion web hub linked to my GitHub Pages project.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -892,19 +946,19 @@ fun ControlHubPage(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "NoorOS Launcher · v0.1.4",
+                            text = "NoorOS Launcher · v0.1.5",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "20 شكل OLED · NoorHub · مصادر PKG · MCP HTTPS · ختمة القرآن",
+                            text = "RayanHub · 20 شكل OLED · NoorHub · مصادر PKG · MCP HTTPS · ختمة القرآن",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "اضغط لعرض تفاصيل التحديث 0.1.4",
+                            text = "اضغط لعرض تفاصيل التحديث 0.1.5",
                             style = MaterialTheme.typography.labelSmall,
                             color = primary,
                             fontWeight = FontWeight.Bold

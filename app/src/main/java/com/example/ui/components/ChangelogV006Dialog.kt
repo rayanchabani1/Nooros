@@ -36,7 +36,14 @@ private data class IdeaGroup(
 
 private val v006IdeaGroups = listOf(
     IdeaGroup(
-        title = "1. جديد الإصدار 0.1.4 (20 شكلاً OLED + NoorHub Web)",
+        title = "1. جديد الإصدار 0.1.5 (إضافة RayanHub)",
+        items = listOf(
+            "إضافة بطاقة RayanHub داخل واجهة NoorOS ورابط RayanHub داخل شريط XMB في NoorHub Web للوصول المباشر إلى مشروع GitHub Pages",
+            "تحديث رقم الإصدار في التطبيق وموقع الويب وملف النشر إلى 0.1.5 (versionCode = 15) مع الحفاظ الكامل على كافة الميزات والروابط السابقة"
+        )
+    ),
+    IdeaGroup(
+        title = "2. الإصدار 0.1.4 (20 شكلاً OLED + NoorHub Web)",
         items = listOf(
             "إضافة 15 مظهراً جديداً نقياً (الإجمالي 20 شكلاً ومظهراً مختلفاً) في شبكة بصرية داخل الإعدادات بتبديل فوري وبدون خلفيات ثقيلة",
             "بناء موقع NoorHub Web 0.1.4 المستقل بـ HTML/CSS/JS نقي بدون مكتبات خارجية أو طلبات CORS للنشر على GitHub Pages",
@@ -131,12 +138,12 @@ fun ChangelogV006Dialog(onDismiss: () -> Unit) {
                 }
                 Column {
                     Text(
-                        text = "الجديد في NoorOS 0.1.4",
+                        text = "الجديد في NoorOS 0.1.5",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "20 شكل OLED • NoorHub Web • QR محلي • 14.00",
+                        text = "RayanHub • 20 شكل OLED • NoorHub Web • 14.00",
                         style = MaterialTheme.typography.labelSmall,
                         color = primary
                     )
